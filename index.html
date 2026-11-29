@@ -304,7 +304,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <p class="assume" id="routeNote" hidden></p>
         <label id="routeCadL" hidden><input type="checkbox" id="routeCad"> <span style="background:#5b2a86"></span>เส้นแบบ CAD ของ ทล. (ตรวจเทียบ)</label>
         <label id="routeGisL" hidden>ปลอกสีเสาตาม <select id="routeCm"><option value="road">ผลตรวจแนวงานทาง</option><option value="gis">ผลเทียบ PEA GIS</option></select></label>
-        <label id="route115L" hidden><span style="background:#c0262d;opacity:.6"></span>แสดงเสา <select id="route115"><option value="0">ทั้งหมด</option><option value="1">เฉพาะ 115 kV ที่ต้องย้าย</option><option value="2">เฉพาะ 22 kV ที่ต้องย้าย</option></select> (แรงดันตามผลเทียบ PEA GIS)</label>
+        <label id="route115L" hidden><span style="background:#c0262d;opacity:.6"></span>แสดงเสา <select id="route115"><option value="0">ทั้งหมด</option><option value="1">เฉพาะ 115 kV ที่ต้องย้าย</option><option value="2">เฉพาะ 22 kV ที่ต้องย้าย</option><option value="3">เฉพาะแรงต่ำที่ต้องย้าย</option><option value="-1">เฉพาะที่ต้องย้ายแต่ไม่ทราบแรงดัน</option></select> (แรงดันตามผลเทียบ PEA GIS)</label>
         <select id="route115Go" hidden></select>
         <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
         <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารจากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
@@ -1436,9 +1436,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const rV = routeBad.map(i => vOf(routePts[i])), rSave = [rShaft, rArm, rIns].map(im => im.instanceMatrix.array.slice());
     routeShow115 = v => { for (const im of [iShaft, iArm, iIns, iCol]) im.visible = !v;
       [rShaft, rArm, rIns].forEach((im, t) => { const k = t === 2 ? 3 : 1; im.instanceMatrix.array.set(rSave[t]);
-        if (v) rV.forEach((pv, j) => { if (pv !== v) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
+        if (v) rV.forEach((pv, j) => { if (pv !== Math.max(v, 0)) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
         im.instanceMatrix.needsUpdate = true; });
-      document.getElementById('route115Go').innerHTML = `<option value="">ไปที่เสา${v ? ' ' + GVN[v] : ''}ที่ต้องย้าย ...</option>` + routeBad.filter((i, j) => !v || rV[j] === v).map(i => { const p = routePts[i];
+      document.getElementById('route115Go').innerHTML = `<option value="">ไปที่เสา${v > 0 ? ' ' + GVN[v] : v < 0 ? ' (ไม่ทราบแรงดัน)' : ''}ที่ต้องย้าย ...</option>` + routeBad.filter((i, j) => !v || rV[j] === Math.max(v, 0)).map(i => { const p = routePts[i];
         return `<option value="${i}">P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : 'ใกล้ขอบงานทาง'}</option>`; }).join(''); };
     routeShow115(+document.getElementById('route115').value);
     // conductors: consecutive poles on the same side, 20–120 m apart (line routing inferred from the pole order = ค่าสมมติ)
