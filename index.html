@@ -1493,8 +1493,12 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const gc = { gm: 0, gp: 0, gl: 0, gn: 0, none: 0 }; routePts.forEach(p => gc[gCls(p)]++);
     const note = document.getElementById('routeNote'), U = routeG.userData, th = v => v.toLocaleString('th-TH');
     // summary of removal / relocation quantities along the whole route, live with L.O.W.
-    const BQ = [['เสาไฟฟ้าอยู่ในแนวงานทาง ต้องย้าย', th(c.bad), 'ต้น', 'เสาที่ ทล. สำรวจ'],
-      [`เสาไฟฟ้าห่างขอบงานทาง ≤ ${fmt(P.low)} ม. (L.O.W.) ต้องตรวจ/ย้าย`, th(c.warn), 'ต้น', 'เสาที่ ทล. สำรวจ; L.O.W. ค่าสมมติ'],
+    // pole voltage from the PEA GIS match: matched GIS pole, else the GIS line passing ≤ GLN m; otherwise unknown (0)
+    const vOf = p => !p.gm ? 0 : p.gm[0] < 2 ? p.gm[2] : p.gm[4] <= GLN ? p.gm[5] : 0;
+    const byV = k => !GM ? [] : [1, 2, 3, 0].map(v => [v, routePts.filter(p => rCls(p) === k && vOf(p) === v).length]).filter(r => r[1])
+      .map(([v, m]) => [`&nbsp;&nbsp;– ${v ? GVN[v] : 'ไม่ทราบแรงดัน (ไม่พบใน GIS)'}`, th(m), 'ต้น', v ? 'ตาม PEA GIS (เสาที่ตรงกัน หรือสายที่ผ่าน ≤ 2 ม.)' : 'ต้องตรวจหน้างาน']);
+    const BQ = [['เสาไฟฟ้าอยู่ในแนวงานทาง ต้องย้าย', th(c.bad), 'ต้น', 'เสาที่ ทล. สำรวจ'], ...byV('bad'),
+      [`เสาไฟฟ้าห่างขอบงานทาง ≤ ${fmt(P.low)} ม. (L.O.W.) ต้องตรวจ/ย้าย`, th(c.warn), 'ต้น', 'เสาที่ ทล. สำรวจ; L.O.W. ค่าสมมติ'], ...byV('warn'),
       ...(window.GISL ? [['สาย 22 kV ที่ต้องรื้อ (แนวสาย)', U.inRouteKm.toFixed(1), 'กม.', `จาก ${U.mvRouteKm.toFixed(1)} กม. ใน GIS; ไม่รวมระยะหย่อน`],
         ['สาย 22 kV ที่ต้องรื้อ (รายวงจร)', U.inCctKm.toFixed(1), 'กม.-วงจร', `จาก ${U.mvKm.toFixed(1)} กม.-วงจร`],
         ['ช่วงสาย 22 kV ที่ต้องรื้อ', th(U.redU), 'ช่วง', `จาก ${th(U.mvSpans)} ช่วง (ช่วง = จุดหักใน GIS)`]] : []),
@@ -1510,7 +1514,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       (window.SATF ? `<br>อาคาร ${SATF.bldg.length.toLocaleString('th-TH')} หลัง และกลุ่มต้นไม้ ${SATF.tree.length.toLocaleString('th-TH')} กลุ่ม ตีกรอบด้วย AI จากภาพ Esri World Imagery ข้างละ 80 ม. จาก CL ไม่ใช่การสำรวจ อาจตกหล่นหรือผิด <b>ค่าสมมติ:</b> ผนังสูง 3–4 ม. หลังคาปั้นหยา สีอาคาร ต้นไม้ 1 ต้นต่อพื้นที่พุ่ม 45 ม.² สูง 5–9 ม. วางสุ่มในกรอบพุ่ม (ไม่ใช่ตำแหน่งต้นจริง) <b style="color:#c0262d">อาคารสีแดงโปร่ง ${SATCUT.near.bldg + SATCUT.far.bldg} หลัง</b> อยู่บนผิวทางตามแบบ (ถึงขอบไหล่ทาง) ต้องรื้อย้ายเพื่อสร้างถนน หรือเป็นจุดที่ AI ตีผิด (รถ เงา) และ<b style="color:#c0262d">ต้นไม้สีแดงโปร่ง ${(SATCUT.near.tree + SATCUT.far.tree).toLocaleString('th-TH')} ต้น</b>ที่ต้องตัด ต้องตรวจกับการสำรวจ Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community<br>` : '') +
       `ดับเบิลคลิกเสาเพื่อดูรายละเอียด ตารางและ CSV ดูที่หน้า <a href="route.html">แนวทางทั้งโครงการ</a>`;
     document.getElementById('routeBoqCsv').onclick = () => {
-      const csv = '﻿' + [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ].map(r => r.map(s => `"${String(s).replace(/,/g, '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const csv = '﻿' + [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ].map(r => r.map(s => `"${String(s).replace(/&nbsp;/g, ' ').replace(/,/g, '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
       const fn = 'ปริมาณงานรื้อย้าย_ทล222.csv';
       // inside the claude.ai artifact plain downloads are blocked: use the downloads capability; elsewhere (Pages, local) a blob link
       (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl => {
