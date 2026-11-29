@@ -304,7 +304,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <p class="assume" id="routeNote" hidden></p>
         <label id="routeCadL" hidden><input type="checkbox" id="routeCad"> <span style="background:#5b2a86"></span>เส้นแบบ CAD ของ ทล. (ตรวจเทียบ)</label>
         <label id="routeGisL" hidden>ปลอกสีเสาตาม <select id="routeCm"><option value="road">ผลตรวจแนวงานทาง</option><option value="gis">ผลเทียบ PEA GIS</option></select></label>
-        <label id="route115L" hidden><input type="checkbox" id="route115"> <span style="background:#c0262d;opacity:.6"></span>แสดงเฉพาะเสา 115 kV ที่ต้องย้าย (แรงดันตามผลเทียบ PEA GIS)</label>
+        <label id="route115L" hidden><span style="background:#c0262d;opacity:.6"></span>แสดงเสา <select id="route115"><option value="0">ทั้งหมด</option><option value="1">เฉพาะ 115 kV ที่ต้องย้าย</option><option value="2">เฉพาะ 22 kV ที่ต้องย้าย</option></select> (แรงดันตามผลเทียบ PEA GIS)</label>
         <select id="route115Go" hidden></select>
         <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
         <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารจากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
@@ -1432,16 +1432,15 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (const im of [iShaft, iArm, iIns, iCol]) { im.castShadow = true; routeG.add(im); }
     for (const im of [rShaft, rArm, rIns]) routeG.add(im);
     routeInst = iShaft; routeInstBad = rShaft;
-    // "only 115 kV poles to move": hide the other poles, keep red 115 kV ones (voltage from the PEA GIS match)
-    const r115 = routeBad.map(i => vOf(routePts[i]) === 1), rSave = [rShaft, rArm, rIns].map(im => im.instanceMatrix.array.slice());
-    routeShow115 = on => { for (const im of [iShaft, iArm, iIns, iCol]) im.visible = !on;
+    // "only poles to move at voltage v" (1 = 115 kV, 2 = 22 kV, 0 = all): hide the other poles, keep the red ones of that voltage (from the PEA GIS match)
+    const rV = routeBad.map(i => vOf(routePts[i])), rSave = [rShaft, rArm, rIns].map(im => im.instanceMatrix.array.slice());
+    routeShow115 = v => { for (const im of [iShaft, iArm, iIns, iCol]) im.visible = !v;
       [rShaft, rArm, rIns].forEach((im, t) => { const k = t === 2 ? 3 : 1; im.instanceMatrix.array.set(rSave[t]);
-        if (on) r115.forEach((ok, j) => { if (!ok) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
-        im.instanceMatrix.needsUpdate = true; }); };
-    const go115 = document.getElementById('route115Go');
-    go115.innerHTML = '<option value="">ไปที่เสา 115 kV ที่ต้องย้าย ...</option>' + routeBad.filter((i, j) => r115[j]).map(i => { const p = routePts[i];
-      return `<option value="${i}">P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : 'ใกล้ขอบงานทาง'}</option>`; }).join('');
-    if (document.getElementById('route115').checked) routeShow115(true);
+        if (v) rV.forEach((pv, j) => { if (pv !== v) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
+        im.instanceMatrix.needsUpdate = true; });
+      document.getElementById('route115Go').innerHTML = `<option value="">ไปที่เสา${v ? ' ' + GVN[v] : ''}ที่ต้องย้าย ...</option>` + routeBad.filter((i, j) => !v || rV[j] === v).map(i => { const p = routePts[i];
+        return `<option value="${i}">P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : 'ใกล้ขอบงานทาง'}</option>`; }).join(''); };
+    routeShow115(+document.getElementById('route115').value);
     // conductors: consecutive poles on the same side, 20–120 m apart (line routing inferred from the pole order = ค่าสมมติ)
     // used only without PEA GIS lines (assets/gis_lines.js is not on the public site)
     if (!window.GISL) { const w = [], bySide = [routePts.filter(p => p.off < 0), routePts.filter(p => p.off >= 0)];
@@ -1613,7 +1612,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const [x, z] = RTE.toM(k[0] * RTE.S + RTE.R.E0, k[1] * RTE.S + RTE.R.N0), y = routeY(x, z);
       views._km = [[x - 70, y + 26, z + 60], [x + 40, y + 2, z]]; go('_km'); });
     document.getElementById('routeOn').addEventListener('change', e => setRoute(e.target.checked));
-    document.getElementById('route115').addEventListener('change', e => routeShow115?.(e.target.checked));
+    document.getElementById('route115').addEventListener('change', e => routeShow115?.(+e.target.value));
     document.getElementById('route115Go').addEventListener('change', e => { const p = routePts?.[+e.target.value]; e.target.value = ''; if (!p) return;
       views._km = [[p.x - 45, p.y + 22, p.z + 40], [p.x, p.y + 6, p.z]]; go('_km'); });
     document.getElementById('routeCad').addEventListener('change', e => { const c = routeG.getObjectByName('cad'); if (c) c.visible = e.target.checked; });
