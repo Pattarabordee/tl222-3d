@@ -304,6 +304,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <p class="assume" id="routeNote" hidden></p>
         <label id="routeCadL" hidden><input type="checkbox" id="routeCad"> <span style="background:#5b2a86"></span>เส้นแบบ CAD ของ ทล. (ตรวจเทียบ)</label>
         <label id="routeGisL" hidden>ปลอกสีเสาตาม <select id="routeCm"><option value="road">ผลตรวจแนวงานทาง</option><option value="gis">ผลเทียบ PEA GIS</option></select></label>
+        <label id="route115L" hidden><input type="checkbox" id="route115"> <span style="background:#c0262d;opacity:.6"></span>แสดงเฉพาะเสา 115 kV ที่ต้องย้าย (แรงดันตามผลเทียบ PEA GIS)</label>
+        <select id="route115Go" hidden></select>
         <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
         <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารจากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
         <label id="routeTreeL" hidden><input type="checkbox" id="routeTree" checked> <span style="background:#3f7d3a"></span>พุ่มไม้จากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
@@ -1323,7 +1325,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const rCls = p => p.edge == null ? 'none' : Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) <= p.edge + P.low ? 'warn' : 'ok';
   // ผลเทียบ PEA GIS (assets/gis_match.js จาก tools/gis_match.py): ตรงกัน / น่าจะต้นเดียวกัน / ไม่พบแต่สาย GIS ผ่าน ≤ 2 ม. / ไม่พบ
   const GM = window.GISM || null, GLN = 2.0;
-  const gCls = p => !p.gm ? 'none' : p.gm[0] === 0 ? 'gm' : p.gm[0] === 1 ? 'gp' : p.gm[4] <= GLN ? 'gl' : 'gn';
+  // pole voltage from the PEA GIS match: matched GIS pole, else the GIS line passing ≤ GLN m; otherwise unknown (0)
+  const vOf = p => !p.gm ? 0 : p.gm[0] < 2 ? p.gm[2] : p.gm[4] <= GLN ? p.gm[5] : 0;
+  let routeShow115 = null;
+  const gCls = p =>!p.gm ? 'none' : p.gm[0] === 0 ? 'gm' : p.gm[0] === 1 ? 'gp' : p.gm[4] <= GLN ? 'gl' : 'gn';
   const GCOL = { gm: new THREE.Color(0x2e8b57), gp: new THREE.Color(0xc9a227), gl: new THREE.Color(0xe07b24), gn: new THREE.Color(0xc0262d), none: new THREE.Color(0x8a8f8c) };
   const GNM = { gm: 'ตรงกับ GIS', gp: 'น่าจะต้นเดียวกัน', gl: 'ไม่พบใน GIS แต่สาย GIS ผ่าน', gn: 'ไม่พบใน GIS', none: '-' };
   const GVN = ['', '115 kV', '22 kV', 'แรงต่ำ'], GVC = [0x8a8f8c, 0x7b3fa0, 0x2f6fd0, 0x5f6b66];
@@ -1427,6 +1432,16 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (const im of [iShaft, iArm, iIns, iCol]) { im.castShadow = true; routeG.add(im); }
     for (const im of [rShaft, rArm, rIns]) routeG.add(im);
     routeInst = iShaft; routeInstBad = rShaft;
+    // "only 115 kV poles to move": hide the other poles, keep red 115 kV ones (voltage from the PEA GIS match)
+    const r115 = routeBad.map(i => vOf(routePts[i]) === 1), rSave = [rShaft, rArm, rIns].map(im => im.instanceMatrix.array.slice());
+    routeShow115 = on => { for (const im of [iShaft, iArm, iIns, iCol]) im.visible = !on;
+      [rShaft, rArm, rIns].forEach((im, t) => { const k = t === 2 ? 3 : 1; im.instanceMatrix.array.set(rSave[t]);
+        if (on) r115.forEach((ok, j) => { if (!ok) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
+        im.instanceMatrix.needsUpdate = true; }); };
+    const go115 = document.getElementById('route115Go');
+    go115.innerHTML = '<option value="">ไปที่เสา 115 kV ที่ต้องย้าย ...</option>' + routeBad.filter((i, j) => r115[j]).map(i => { const p = routePts[i];
+      return `<option value="${i}">P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : 'ใกล้ขอบงานทาง'}</option>`; }).join('');
+    if (document.getElementById('route115').checked) routeShow115(true);
     // conductors: consecutive poles on the same side, 20–120 m apart (line routing inferred from the pole order = ค่าสมมติ)
     // used only without PEA GIS lines (assets/gis_lines.js is not on the public site)
     if (!window.GISL) { const w = [], bySide = [routePts.filter(p => p.off < 0), routePts.filter(p => p.off >= 0)];
@@ -1493,8 +1508,6 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const gc = { gm: 0, gp: 0, gl: 0, gn: 0, none: 0 }; routePts.forEach(p => gc[gCls(p)]++);
     const note = document.getElementById('routeNote'), U = routeG.userData, th = v => v.toLocaleString('th-TH');
     // summary of removal / relocation quantities along the whole route, live with L.O.W.
-    // pole voltage from the PEA GIS match: matched GIS pole, else the GIS line passing ≤ GLN m; otherwise unknown (0)
-    const vOf = p => !p.gm ? 0 : p.gm[0] < 2 ? p.gm[2] : p.gm[4] <= GLN ? p.gm[5] : 0;
     const byV = k => !GM ? [] : [1, 2, 3, 0].map(v => [v, routePts.filter(p => rCls(p) === k && vOf(p) === v).length]).filter(r => r[1])
       .map(([v, m]) => [`&nbsp;&nbsp;– ${v ? GVN[v] : 'ไม่ทราบแรงดัน (ไม่พบใน GIS)'}`, th(m), 'ต้น', v ? 'ตาม PEA GIS (เสาที่ตรงกัน หรือสายที่ผ่าน ≤ 2 ม.)' : 'ต้องตรวจหน้างาน']);
     const BQ = [['เสาไฟฟ้าอยู่ในแนวงานทาง ต้องย้าย', th(c.bad), 'ต้น', 'เสาที่ ทล. สำรวจ'], ...byV('bad'),
@@ -1591,7 +1604,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const satNear = new THREE.Group(); scene.add(satNear);
   function setRoute(on) {
     routeG.visible = on; FOG.near = on ? 40000 : 450; FOG.far = on ? 80000 : 900; camera.far = on ? 60000 : 1200; camera.updateProjectionMatrix();
-    document.getElementById('routeOn').checked = on; document.getElementById('routeNote').hidden = !on; document.getElementById('kmGo').hidden = !on; document.getElementById('routeCadL').hidden = !on; document.getElementById('routeGisL').hidden = document.getElementById('routeGisxL').hidden = !on || !GM;    if (on && !routeG.children.length) buildRoute();
+    document.getElementById('routeOn').checked = on; document.getElementById('routeNote').hidden = !on; document.getElementById('kmGo').hidden = !on; document.getElementById('routeCadL').hidden = !on; document.getElementById('routeGisL').hidden = document.getElementById('routeGisxL').hidden = document.getElementById('route115L').hidden = document.getElementById('route115Go').hidden = !on || !GM;    if (on && !routeG.children.length) buildRoute();
   }
   if (RTE) {
     const kmGo = document.getElementById('kmGo');
@@ -1600,6 +1613,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const [x, z] = RTE.toM(k[0] * RTE.S + RTE.R.E0, k[1] * RTE.S + RTE.R.N0), y = routeY(x, z);
       views._km = [[x - 70, y + 26, z + 60], [x + 40, y + 2, z]]; go('_km'); });
     document.getElementById('routeOn').addEventListener('change', e => setRoute(e.target.checked));
+    document.getElementById('route115').addEventListener('change', e => routeShow115?.(e.target.checked));
+    document.getElementById('route115Go').addEventListener('change', e => { const p = routePts?.[+e.target.value]; e.target.value = ''; if (!p) return;
+      views._km = [[p.x - 45, p.y + 22, p.z + 40], [p.x, p.y + 6, p.z]]; go('_km'); });
     document.getElementById('routeCad').addEventListener('change', e => { const c = routeG.getObjectByName('cad'); if (c) c.visible = e.target.checked; });
     satBuild(true, satNear); document.getElementById('routeSatL').hidden = document.getElementById('routeTreeL').hidden = !window.SATF;
     for (const id of ['routeSat', 'routeTree']) document.getElementById(id).addEventListener('change', satVis);
@@ -1698,7 +1714,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   canvas.addEventListener('dblclick', e => {
     const r = canvas.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    if (routeG.visible && routeInst) { const h = ray.intersectObjects([routeInst, routeInstBad].filter(Boolean))[0];
+    if (routeG.visible && routeInst) { const h = ray.intersectObjects([routeInst, routeInstBad].filter(o => o && o.visible))[0];
       if (h && h.instanceId != null) { const p = routePts[h.object === routeInst ? h.instanceId : routeBad[h.instanceId]], CN = { bad: 'อยู่ในแนวงานทาง', warn: 'ใกล้ขอบงานทาง', ok: 'พ้นแนวงานทาง', none: 'ไม่มีแบบตรงนั้น' };
         if (routeG.userData.tag) routeG.remove(routeG.userData.tag);
         routeG.userData.tag = put(routeG, `P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} ห่าง CL ${f2(Math.abs(p.off))} ม. ขอบงานทาง ${f2(p.edge ?? NaN)} ม. · ${CN[rCls(p)]}${p.gm ? ' · ' + gTxt(p) : ''}`,
