@@ -1511,7 +1511,11 @@ table.ph th { color: var(--muted); font-weight: 600; }
       `ดับเบิลคลิกเสาเพื่อดูรายละเอียด ตารางและ CSV ดูที่หน้า <a href="route.html">แนวทางทั้งโครงการ</a>`;
     document.getElementById('routeBoqCsv').onclick = () => {
       const csv = '﻿' + [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ].map(r => r.map(s => `"${String(s).replace(/,/g, '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'ปริมาณงานรื้อย้าย_ทล222.csv'; a.click(); };
+      const fn = 'ปริมาณงานรื้อย้าย_ทล222.csv';
+      // inside the claude.ai artifact plain downloads are blocked: use the downloads capability; elsewhere (Pages, local) a blob link
+      (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl => {
+        if (dl) return dl.save({ filename: fn, data: csv }).catch(e => { if (e?.code !== 'declined') alert('บันทึก CSV ไม่ได้: ' + (e?.message || e?.code)); });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fn; a.click(); }); };
   }
   // ---- buildings / tree canopies traced from Esri imagery by segment-geospatial (tools/sat_segment.py); heights = ค่าสมมติ ----
   // Display only, all ค่าสมมติ: walls 3.0–4.0 m, hip roof rising 0.35 × the short side (max 2.5 m) with 0.4 m eaves, colours from common Thai houses;
