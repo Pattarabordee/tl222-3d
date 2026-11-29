@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>ย้ายเสา ทล.222 กม.6+085</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -305,7 +306,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label id="routeCadL" hidden><input type="checkbox" id="routeCad"> <span style="background:#5b2a86"></span>เส้นแบบ CAD ของ ทล. (ตรวจเทียบ)</label>
         <label id="routeGisL" hidden>ปลอกสีเสาตาม <select id="routeCm"><option value="road">ผลตรวจแนวงานทาง</option><option value="gis">ผลเทียบ PEA GIS</option></select></label>
         <label id="route115L" hidden><span style="background:#c0262d;opacity:.6"></span>แสดงเสา <select id="route115"><option value="0">ทั้งหมด</option><option value="1">เฉพาะ 115 kV ที่ต้องย้าย</option><option value="2">เฉพาะ 22 kV ที่ต้องย้าย</option><option value="3">เฉพาะแรงต่ำที่ต้องย้าย</option><option value="-1">เฉพาะที่ต้องย้ายแต่ไม่ทราบแรงดัน</option></select> (แรงดันตามผลเทียบ PEA GIS)</label>
-        <select id="route115Go" hidden></select>
+        <select id="route115Go" hidden></select> <button type="button" id="routePoleCsv" hidden>CSV รายชื่อเสาที่ต้องย้าย (ตามตัวเลือก)</button>
         <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
         <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารจากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
         <label id="routeTreeL" hidden><input type="checkbox" id="routeTree" checked> <span style="background:#3f7d3a"></span>พุ่มไม้จากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
@@ -1334,6 +1335,17 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const GVN = ['', '115 kV', '22 kV', 'แรงต่ำ'], GVC = [0x8a8f8c, 0x7b3fa0, 0x2f6fd0, 0x5f6b66];
   const gTxt = p => !p.gm ? '' : p.gm[0] < 2 ? `PEA GIS: ${GNM[gCls(p)]} ห่าง ${fmt(p.gm[1])} ม. ${GVN[p.gm[2]]} เสา ${p.gm[3]} ม.`
     : `PEA GIS: ${GNM[gCls(p)]} (เสา GIS ใกล้สุด ${fmt(p.gm[1])} ม., สาย ${GVN[p.gm[5]]} ห่าง ${fmt(p.gm[4])} ม.)`;
+  // CSV with BOM for Excel; inside the claude.ai artifact plain downloads are blocked: use the downloads capability, elsewhere (Pages, local) a blob link
+  const saveCsv = (fn, rows) => { const csv = '﻿' + rows.map(r => r.map(s => `"${String(s).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl => {
+      if (dl) return dl.save({ filename: fn, data: csv }).catch(e => { if (e?.code !== 'declined') alert('บันทึก CSV ไม่ได้: ' + (e?.message || e?.code)); });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fn; a.click(); }); };
+  // list of poles to move, filtered by the voltage chosen in "แสดงเสา" (v: 1/2/3 = 115 kV/22 kV/LV, -1 = unknown, 0 = all)
+  const poleRows = v => [['ลำดับ', 'เสา ทล.', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ห่างขอบงานทาง (ม.; ลบ = อยู่ในแนว)', 'ผลตรวจ', 'แรงดัน (PEA GIS)', 'ผลเทียบ GIS', 'ระยะถึงเสา GIS ใกล้สุด (ม.)', 'ความสูงเสา GIS (ม.)'],
+    ...routeBad.map(i => routePts[i]).filter(p => !v || vOf(p) === Math.max(v, 0)).map((p, k) => [k + 1, 'P' + p.i,
+      `${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')}`, p.off >= 0 ? 'RT.' : 'LT.', Math.abs(p.off).toFixed(2),
+      p.edge == null ? '' : (Math.abs(p.off) - p.edge).toFixed(2), rCls(p) === 'bad' ? 'อยู่ในแนวงานทาง' : `ห่างขอบงานทาง ≤ ${fmt(P.low)} ม. (L.O.W.)`,
+      GVN[vOf(p)] || 'ไม่ทราบ', GNM[gCls(p)], p.gm ? p.gm[1].toFixed(1) : '', p.gm && p.gm[0] < 2 ? p.gm[3] : ''])];
   const rCol = p => document.getElementById('routeCm').value === 'gis' ? GCOL[gCls(p)] : RCOL[rCls(p)];
   function buildRoute() {
     routeG.clear(); if (!RTE) return;
@@ -1525,13 +1537,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
       (ไม่นับแรงต่ำและ 115 kV; ความยาวนับเฉพาะส่วนที่อยู่ในแนวงานทาง + L.O.W. หรือห่างเสาที่ต้องย้าย ≤ 3 ม.; แนวสาย = วงจรที่อยู่บนเสาเดียวกันนับครั้งเดียว (ห่างกัน < 1.5 ม.); ช่วง = ระหว่างจุดหักของสายใน GIS ซึ่งอาจไม่ใช่เสาทุกจุด ช่วงซ้ำนับครั้งเดียว ช่วงสีแดงทั้งช่วงถ้าปลายใดปลายหนึ่งเข้าเกณฑ์; ความยาวในแปลน ไม่รวมระยะหย่อน) (ปลายใดปลายหนึ่งอยู่ในแนวงานทาง + L.O.W. หรือห่างเสาที่ต้องย้าย ≤ 3 ม.)` : 'สายต่อเสาที่อยู่ติดกันฝั่งเดียวกัน (ตีความจากลำดับเสา)'} ` +
       (window.SATF ? `<br>อาคาร ${SATF.bldg.length.toLocaleString('th-TH')} หลัง และกลุ่มต้นไม้ ${SATF.tree.length.toLocaleString('th-TH')} กลุ่ม ตีกรอบด้วย AI จากภาพ Esri World Imagery ข้างละ 80 ม. จาก CL ไม่ใช่การสำรวจ อาจตกหล่นหรือผิด <b>ค่าสมมติ:</b> ผนังสูง 3–4 ม. หลังคาปั้นหยา สีอาคาร ต้นไม้ 1 ต้นต่อพื้นที่พุ่ม 45 ม.² สูง 5–9 ม. วางสุ่มในกรอบพุ่ม (ไม่ใช่ตำแหน่งต้นจริง) <b style="color:#c0262d">อาคารสีแดงโปร่ง ${SATCUT.near.bldg + SATCUT.far.bldg} หลัง</b> อยู่บนผิวทางตามแบบ (ถึงขอบไหล่ทาง) ต้องรื้อย้ายเพื่อสร้างถนน หรือเป็นจุดที่ AI ตีผิด (รถ เงา) และ<b style="color:#c0262d">ต้นไม้สีแดงโปร่ง ${(SATCUT.near.tree + SATCUT.far.tree).toLocaleString('th-TH')} ต้น</b>ที่ต้องตัด ต้องตรวจกับการสำรวจ Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community<br>` : '') +
       `ดับเบิลคลิกเสาเพื่อดูรายละเอียด ตารางและ CSV ดูที่หน้า <a href="route.html">แนวทางทั้งโครงการ</a>`;
-    document.getElementById('routeBoqCsv').onclick = () => {
-      const csv = '﻿' + [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ].map(r => r.map(s => `"${String(s).replace(/&nbsp;/g, ' ').replace(/,/g, '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-      const fn = 'ปริมาณงานรื้อย้าย_ทล222.csv';
-      // inside the claude.ai artifact plain downloads are blocked: use the downloads capability; elsewhere (Pages, local) a blob link
-      (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl => {
-        if (dl) return dl.save({ filename: fn, data: csv }).catch(e => { if (e?.code !== 'declined') alert('บันทึก CSV ไม่ได้: ' + (e?.message || e?.code)); });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fn; a.click(); }); };
+    document.getElementById('routeBoqCsv').onclick = () => saveCsv('ปริมาณงานรื้อย้าย_ทล222.csv',
+      [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ.map(r => r.map(s => String(s).replace(/&nbsp;/g, ' ').replace(/,/g, '').trim()))]);
   }
   // ---- buildings / tree canopies traced from Esri imagery by segment-geospatial (tools/sat_segment.py); heights = ค่าสมมติ ----
   // Display only, all ค่าสมมติ: walls 3.0–4.0 m, hip roof rising 0.35 × the short side (max 2.5 m) with 0.4 m eaves, colours from common Thai houses;
@@ -1603,7 +1610,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const satNear = new THREE.Group(); scene.add(satNear);
   function setRoute(on) {
     routeG.visible = on; FOG.near = on ? 40000 : 450; FOG.far = on ? 80000 : 900; camera.far = on ? 60000 : 1200; camera.updateProjectionMatrix();
-    document.getElementById('routeOn').checked = on; document.getElementById('routeNote').hidden = !on; document.getElementById('kmGo').hidden = !on; document.getElementById('routeCadL').hidden = !on; document.getElementById('routeGisL').hidden = document.getElementById('routeGisxL').hidden = document.getElementById('route115L').hidden = document.getElementById('route115Go').hidden = !on || !GM;    if (on && !routeG.children.length) buildRoute();
+    document.getElementById('routeOn').checked = on; document.getElementById('routeNote').hidden = !on; document.getElementById('kmGo').hidden = !on; document.getElementById('routeCadL').hidden = !on; document.getElementById('routeGisL').hidden = document.getElementById('routeGisxL').hidden = document.getElementById('route115L').hidden = document.getElementById('route115Go').hidden = document.getElementById('routePoleCsv').hidden = !on || !GM;    if (on && !routeG.children.length) buildRoute();
   }
   if (RTE) {
     const kmGo = document.getElementById('kmGo');
@@ -1613,6 +1620,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
       views._km = [[x - 70, y + 26, z + 60], [x + 40, y + 2, z]]; go('_km'); });
     document.getElementById('routeOn').addEventListener('change', e => setRoute(e.target.checked));
     document.getElementById('route115').addEventListener('change', e => routeShow115?.(+e.target.value));
+    document.getElementById('routePoleCsv').addEventListener('click', () => { if (!routePts) return; const v = +document.getElementById('route115').value;
+      saveCsv(`เสาที่ต้องย้าย_${v > 0 ? GVN[v].replace(' ', '') : v < 0 ? 'ไม่ทราบแรงดัน' : 'ทั้งหมด'}_ทล222.csv`, poleRows(v)); });
     document.getElementById('route115Go').addEventListener('change', e => { const p = routePts?.[+e.target.value]; e.target.value = ''; if (!p) return;
       views._km = [[p.x - 45, p.y + 22, p.z + 40], [p.x, p.y + 6, p.z]]; go('_km'); });
     document.getElementById('routeCad').addEventListener('change', e => { const c = routeG.getObjectByName('cad'); if (c) c.visible = e.target.checked; });
