@@ -24,6 +24,12 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); }
 .app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; }
 .app.noside { grid-template-columns: minmax(0, 1fr); }
 .app.noside aside { display: none; }
+.drivehud { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
+  background: rgba(20, 24, 28, .78); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); }
+.drivehud[hidden] { display: none; }
+.drivehud b { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: center; }
+.drivehud button, .drivehud select { font: inherit; font-size: 13px; padding: 4px 9px; border-radius: 6px; border: 0; background: #f4f4f2; color: #222; cursor: pointer; }
+.drivehud small { opacity: .75; flex-basis: 100%; text-align: center; font-size: 12px; }
 .stage { position: relative; min-width: 0; min-height: 0; }
 #c { display: block; width: 100%; height: 100%; touch-action: none; }
 .modes { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: 12px;
@@ -116,6 +122,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       <button id="vtop">มุมบน</button>
       <button id="vsat">ดาวเทียม</button>
       <button id="vroute">ทั้งแนวถนน</button>
+      <button id="driveOn" aria-pressed="false" title="กล้องวิ่งไปตามแนวถนนที่ระดับสายตาคนขับ (ลากเมาส์เพื่อมองรอบ)">ขับรถสำรวจ</button>
       <select id="kmGo" aria-label="ไปที่ กม." hidden></select>
       <button id="lblOn" aria-pressed="true" title="เปิด/ปิดป้ายชื่อในโมเดล">ป้ายชื่อ</button>
       <button id="sideOn" aria-pressed="true" title="ซ่อน/แสดงแถบข้อมูลด้านขวา ให้โมเดลเต็มจอ">แถบข้าง</button>
@@ -1477,7 +1484,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const iShaft = new THREE.InstancedMesh(shaft, PART_MAT.concrete, n), iArm = new THREE.InstancedMesh(arm, PART_MAT.galv, n), iIns = new THREE.InstancedMesh(ins, PART_MAT.porcelain, n * 3), iCol = new THREE.InstancedMesh(collar, new THREE.MeshLambertMaterial({ color: 0xffffff }), n);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     routePts.forEach((p, i) => { qt.setFromAxisAngle(up, p.ry); m4.compose(V(p.x, p.y, p.z), qt, one);
-      iShaft.setMatrixAt(i, m4); iArm.setMatrixAt(i, m4); iCol.setMatrixAt(i, m4); iCol.setColorAt(i, rCol(p));
+      // a pole PEA GIS says is 115 kV is drawn at its GIS height above ground (height − 2.0 m embedment; 20 m when GIS gives none = ค่าสมมติ)
+      const ph = vOf(p) === 1 ? (p.gm && p.gm[0] < 2 && p.gm[3] ? p.gm[3] - 2 : 20) : H;
+      iShaft.setMatrixAt(i, ph > H ? new THREE.Matrix4().compose(V(p.x, p.y, p.z), qt, V(1, ph / H, 1)) : m4); iArm.setMatrixAt(i, m4); iCol.setMatrixAt(i, m4); iCol.setColorAt(i, rCol(p));
       [-0.95, 0, 0.95].forEach((d, k) => { const o = V(p.x - Math.sin(p.ry) * 0 + Math.sin(p.ry) * d * 0, p.y, p.z); const off = V(0, 0, d).applyQuaternion(qt); m4.compose(o.add(off), qt, one); iIns.setMatrixAt(i * 3 + k, m4); }); });
     // poles in the road works or within L.O.W. of its edge (classes "bad" / "warn" = to be relocated): drawn again in translucent red; their normal instances are collapsed (scale 0)
     routeBad = routePts.map((p, i) => rCls(p) === 'bad' || rCls(p) === 'warn' ? i : -1).filter(i => i >= 0);
@@ -1536,38 +1545,53 @@ table.ph th { color: var(--muted); font-weight: 600; }
         _mid.addVectors(A, B).multiplyScalar(0.5); _mm.compose(_mid, _q, _sc.set(r, len, r)); for (const e of _mm.elements) out.push(e); };
       const moving = routeBad.map(i => routePts[i]), near3 = (x, z) => moving.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 9);
       const goes = (x, z) => onRoad(x, z, EMB * 2 + P.low) || near3(x, z);
-      // Nodes = poles: GIS vertices of the same voltage within 2.5 m are one pole (GIS often draws two circuits of one pole as separate lines 1–2 m apart);
-      // a 22 kV node within 3 m of a surveyed pole sits on that pole and uses its crossarm, else its crossarm is square to the mean direction of the spans meeting there.
-      // Each further line at a node hangs one level lower (22 kV crossarm 1.6 m below, LV 0.8 m, 115 kV on the other side of the pole) = ค่าสมมติ.
+      // Wires hang pole to pole (user 30 พ.ย. 2569: GIS line geometry is schematic). A GIS line only says which poles it runs along: the drawn poles
+      // (surveyed + PEA GIS poles the survey missed) within 5 m of it (115 kV: 10 m, 115 kV poles only; 22 kV: not LV poles), in order along the line, 6 m apart at least.
+      // A line with fewer than 2 such poles falls back to its GIS vertices. Each further line passing through a pole hangs one level lower
+      // (22 kV crossarm 1.6 m below, LV 0.8 m, 115 kV on the other side of the pole) = ค่าสมมติ. Quantities below still come from the GIS geometry.
       const LM = GISL.l.map(l => { const P = []; for (let i = 1; i < l.length; i += 2) P.push(toM(l[i] * S + R.E0, l[i + 1] * S + R.N0)); return P; });
-      const NR = 2.5, nodeGrid = new Map(), nodeAt = (v, x, z) => { const ci = Math.floor(x / NR), cj = Math.floor(z / NR);
-        for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const n of nodeGrid.get(v + ':' + i + ',' + j) || []) if ((n.x0 - x) ** 2 + (n.z0 - z) ** 2 < NR * NR) return n;
-        const q = v === 2 ? snapPole(x, z, 3) : null, n = { v, x0: x, z0: z, x: q ? q.x : x, z: q ? q.z : z, y: q ? q.y : groundY(x, z), pole: q, a: [0, 0], lines: [] };
-        const k = v + ':' + ci + ',' + cj; (nodeGrid.get(k) || nodeGrid.set(k, []).get(k)).push(n); return n; };
-      const LN = LM.map((P, li) => { const v = GISL.l[li][0], N = P.map(p => nodeAt(v, p[0], p[1]));
-        for (let i = 1; i < P.length; i++) { const t = Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]); for (const n of [N[i - 1], N[i]]) { n.a[0] += Math.cos(2 * t); n.a[1] += Math.sin(2 * t); } }
-        N.forEach((n, i) => { if (i > 0 && i < N.length - 1 && !n.lines.includes(li)) n.lines.push(li); }); return N; });   // only lines passing through take a level
-      const nodeLat = n => { if (n.pole) return [Math.sin(n.pole.ry), Math.cos(n.pole.ry)]; const t = Math.atan2(n.a[1], n.a[0]) / 2; return [-Math.sin(t), Math.cos(t)]; };
-      routeG.userData.nodeNear = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / NR), cj = Math.floor(z / NR);   // for the device models
-        for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) for (const n of nodeGrid.get('2:' + i + ',' + j) || []) { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; best = n; } }
+      const NODES = routePts.map(p => ({ x: p.x, z: p.z, y: p.y, v: vOf(p), lat: [Math.sin(p.ry), Math.cos(p.ry)], a: [0, 0], lines: [] }));
+      if (GM) GM.x.forEach(q => { const [x, z] = toM(q[0] * S + R.E0, q[1] * S + R.N0); NODES.push({ x, z, y: groundY(x, z), v: q[2], lat: null, a: [0, 0], lines: [] }); });
+      const NG = new Map(); NODES.forEach(n => { const k = Math.floor(n.x / 10) + ',' + Math.floor(n.z / 10); (NG.get(k) || NG.set(k, []).get(k)).push(n); });
+      const okV = (lv, nv) => lv === 1 ? nv === 1 : lv === 2 ? nv !== 3 : true;
+      const LP = LM.map((P, li) => { const v = GISL.l[li][0], thr = v === 1 ? 10 : 5, best = new Map(); let acc = 0;
+        for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, L = Math.sqrt(L2); if (L < 1e-6) continue;
+          for (let ci = Math.floor((Math.min(ax, bx) - thr) / 10); ci <= Math.floor((Math.max(ax, bx) + thr) / 10); ci++)
+            for (let cj = Math.floor((Math.min(az, bz) - thr) / 10); cj <= Math.floor((Math.max(az, bz) + thr) / 10); cj++)
+              for (const n of NG.get(ci + ',' + cj) || []) { if (!okV(v, n.v)) continue; const t = Math.max(0, Math.min(1, ((n.x - ax) * dx + (n.z - az) * dz) / L2)), d = Math.hypot(ax + dx * t - n.x, az + dz * t - n.z);
+                if (d < thr) { const b = best.get(n); if (!b || d < b[1]) best.set(n, [acc + t * L, d]); } }
+          acc += L; }
+        const out = []; for (const q of [...best].map(([n, [s, d]]) => ({ n, s, d })).sort((a, b) => a.s - b.s)) { const last = out[out.length - 1];
+          if (last && q.s - last.s < 6) { if (q.d < last.d) out[out.length - 1] = q; } else out.push(q); }
+        return out.length >= 2 ? out.map(q => q.n) : P.map(([x, z]) => ({ x, z, y: groundY(x, z), v, lat: null, a: [0, 0], lines: [] })); });
+      LP.forEach((N, li) => { for (let i = 1; i < N.length; i++) { const t = Math.atan2(N[i].z - N[i - 1].z, N[i].x - N[i - 1].x); for (const n of [N[i - 1], N[i]]) { n.a[0] += Math.cos(2 * t); n.a[1] += Math.sin(2 * t); } }
+        N.forEach((n, i) => { if (GISL.l[li][0] === 2) n.u22 = true; if (i > 0 && i < N.length - 1 && !n.lines.includes(li)) n.lines.push(li); }); });   // only lines passing through take a level
+      const nodeLat = n => { if (n.lat) return n.lat; const t = Math.atan2(n.a[1], n.a[0]) / 2; return [-Math.sin(t), Math.cos(t)]; };
+      routeG.userData.nodeNear = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / 10), cj = Math.floor(z / 10);   // 22 kV poles, for the device models
+        for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const n of NG.get(i + ',' + j) || []) { if (!n.u22) continue; const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; best = n; } }
         return best && { x: best.x, z: best.z, y: best.y, lat: nodeLat(best) }; };
       const pos = [], col = []; let nRed = 0, nAll = 0, n22 = 0, nRedU = 0, len22 = 0, routeLen = 0, inCct = 0, inRoute = 0; const spanKeys = new Set(), seen = new Map();
+      // phase wires pole to pole (near view) + one centre line per span (far view)
+      LP.forEach((N, li) => { const v = GISL.l[li][0];
+        const fr = N.map((n, i) => { const a = N[Math.max(0, i - 1)], b = N[Math.min(N.length - 1, i + 1)], [nx, nz] = nodeLat(n);
+          const s = Math.sign(nx * -(b.z - a.z) + nz * (b.x - a.x)) || 1, lev = Math.min(1, Math.max(0, n.lines.indexOf(li)));   // 2 levels at most; a line ending here joins the top level
+          return { x: n.x, z: n.z, y: n.y, lx: nx * s, lz: nz * s, dy: v === 2 ? -1.6 * lev : v === 3 ? -0.8 * lev : 0, mir: v === 1 && lev % 2 ? -1 : 1 }; });
+        for (let i = 1; i < fr.length; i++) { const A = fr[i - 1], B = fr[i];
+          if (Math.abs(A.x) < 235 && Math.abs(A.z) < 60 && Math.abs(B.x) < 235 && Math.abs(B.z) < 60) continue;   // the detailed bridge model owns this stretch
+          const L = Math.hypot(B.x - A.x, B.z - A.z); if (L < 0.5) continue;
+          const sag = 0.0012 * L * L / 8 + 0.3, isRed = v === 2 && (goes(A.x, A.z) || goes(B.x, B.z)), m = Math.max(3, Math.min(8, Math.ceil(L / 12))); if (isRed) nRed++;
+          for (const [d, dy] of PH[v]) { let prev = null; const da = d * A.mir, db = d * B.mir, ya0 = A.y + HT[v] + dy + A.dy, yb0 = B.y + HT[v] + dy + B.dy;
+            for (let k = 0; k <= m; k++) { const t = k / m, cur = V(A.x + A.lx * da + (B.x + B.lx * db - A.x - A.lx * da) * t, ya0 + (yb0 - ya0) * t - 4 * sag * t * (1 - t), A.z + A.lz * da + (B.z + B.lz * db - A.z - A.lz * da) * t);
+              if (prev) piece(isRed ? wireRed : wire[v], prev, cur, isRed ? 0.05 : RAD[v]); prev = cur; } }
+          const c3 = isRed ? RED : COL[v], ya = A.y + HT[v], yb = B.y + HT[v];
+          for (let k = 1; k <= m; k++) { const t0 = (k - 1) / m, t1 = k / m, P0 = [A.x + (B.x - A.x) * t0, ya + (yb - ya) * t0 - 4 * sag * t0 * (1 - t0), A.z + (B.z - A.z) * t0], P1 = [A.x + (B.x - A.x) * t1, ya + (yb - ya) * t1 - 4 * sag * t1 * (1 - t1), A.z + (B.z - A.z) * t1];
+            pos.push(...P0, ...P1); col.push(c3.r, c3.g, c3.b, c3.r, c3.g, c3.b); } } });
+      // quantities from the GIS line geometry (unchanged)
       for (const [li, l] of GISL.l.entries()) { const v = l[0], P3 = LM[li].map(([x, z]) => [x, z, goes(x, z)]);
-        // frame at each vertex: its node's position and crossarm, turned to this line's own side (keeps the phase order along the line), and this line's level at the node
-        const fr = P3.map((p, i) => { const a = P3[Math.max(0, i - 1)], b = P3[Math.min(P3.length - 1, i + 1)], n = LN[li][i], [nx, nz] = nodeLat(n);
-          const s = Math.sign(nx * -(b[1] - a[1]) + nz * (b[0] - a[0])) || 1, lev = Math.min(1, Math.max(0, n.lines.indexOf(li)));   // 2 levels at most; a line ending here joins the top level
-          return { x: n.x, z: n.z, y: n.y, lx: nx * s, lz: nz * s, dy: v === 2 ? -1.6 * lev : v === 3 ? -0.8 * lev : -0.0 * lev, mir: v === 1 && lev % 2 ? -1 : 1 }; });
         for (let i = 1; i < P3.length; i++) { const [ax, az, ra] = P3[i - 1], [bx, bz, rb] = P3[i];
           if (Math.abs(ax) < 235 && Math.abs(az) < 60 && Math.abs(bx) < 235 && Math.abs(bz) < 60) continue;   // the detailed bridge model owns this stretch
           const L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
           if (v === 2) { const k = Math.floor((ax + bx) / 40) + ',' + Math.floor((az + bz) / 40); (segGrid.get(k) || segGrid.set(k, []).get(k)).push([ax, az, bx, bz]); }
-          const ya = groundY(ax, az) + HT[v], yb = groundY(bx, bz) + HT[v], sag = 0.0012 * L * L / 8 + 0.3, n = Math.max(4, Math.min(16, Math.ceil(L / 10)));
-          const pts = []; for (let k = 0; k <= n; k++) { const t = k / n; pts.push(V(ax + (bx - ax) * t, ya + (yb - ya) * t - 4 * sag * t * (1 - t), az + (bz - az) * t)); }
-          // phase wires (near view): sagged chords between the vertex frames
-          { const A = fr[i - 1], B = fr[i], isRed = v === 2 && (ra || rb), m = Math.max(3, Math.min(8, Math.ceil(L / 12)));
-            for (const [d, dy] of PH[v]) { let prev = null; const da = d * A.mir, db = d * B.mir, ya0 = A.y + HT[v] + dy + A.dy, yb0 = B.y + HT[v] + dy + B.dy;
-              for (let k = 0; k <= m; k++) { const t = k / m, cur = V(A.x + A.lx * da + (B.x + B.lx * db - A.x - A.lx * da) * t, ya0 + (yb0 - ya0) * t - 4 * sag * t * (1 - t), A.z + A.lz * da + (B.z + B.lz * db - A.z - A.lz * da) * t);
-                if (prev) piece(isRed ? wireRed : wire[v], prev, cur, isRed ? 0.05 : RAD[v]); prev = cur; } } }
           nAll++;
           if (v === 2) {   // quantities: sample every 1 m; circuit length inside the works, and route length where a sample within 1.5 m was not counted yet (circuits on the same poles = once)
             const k1 = `${Math.round(ax)},${Math.round(az)}`, k2 = `${Math.round(bx)},${Math.round(bz)}`, sk = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
@@ -1577,10 +1601,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
               const gk = (i, j) => i + ',' + j, ci = Math.floor(x / 1.5), cj = Math.floor(z / 1.5); let dup = false;
               for (let i = ci - 1; i <= ci + 1 && !dup; i++) for (let j = cj - 1; j <= cj + 1 && !dup; j++) for (const q of seen.get(gk(i, j)) || []) if (q[2] !== li && (q[0] - x) ** 2 + (q[1] - z) ** 2 < 2.25) { dup = true; break; }   // only another GIS line counts as a duplicate
               len22 += st; if (!dup) { routeLen += st; (seen.get(gk(ci, cj)) || seen.set(gk(ci, cj), []).get(gk(ci, cj))).push([x, z, li]); }
-              if (goes(x, z)) { inCct += st; if (!dup) inRoute += st; } } }
-          // only 22 kV spans are marked / counted (LV and 115 kV stay in their colour); far view = one centre line per span
-          const c3 = v === 2 && (ra || rb) ? (nRed++, RED) : COL[v];
-          for (let k = 1; k < pts.length; k++) { pos.push(...pts[k - 1].toArray(), ...pts[k].toArray()); for (let c = 0; c < 2; c++) col.push(c3.r, c3.g, c3.b); } } }
+              if (goes(x, z)) { inCct += st; if (!dup) inRoute += st; } } } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       const far = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); far.userData.farOnly = 1500; routeG.add(far);
       const cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
@@ -1980,11 +2001,72 @@ table.ph th { color: var(--muted); font-weight: 600; }
   let _last = performance.now();
   document.getElementById('lblOn').addEventListener('click', e => { SHOW_LBL = !SHOW_LBL; e.currentTarget.setAttribute('aria-pressed', String(SHOW_LBL)); });
   const _v = new THREE.Vector3();
+  // ---------- "ขับรถสำรวจ": camera drives along the design centreline (RST stations) in a lane, driver's eye 1.6 m above the road ----------
+  // Lane centres from the DOH section: median 4.60, two 3.50 lanes a side -> 4.05 / 7.55 m from CL; existing 2-lane road -> 1.75 m. Drives on the left (Thailand).
+  // Road level: g0 + embankment 0.6 m along the route (same ค่าสมมติ as the route model); on the site, a ray down onto the modelled road/bridge.
+  const DRIVE = { on: false, s: 0, dir: 1, v: 60 / 3.6, run: true, lane: 1, yaw: 0, pitch: 0, y: null };
+  const DRV = RST && (() => { const cum = [0]; for (let i = 1; i < RST.length; i++) cum.push(cum[i - 1] + Math.hypot(RST[i].x - RST[i - 1].x, RST[i].z - RST[i - 1].z));
+    const K = RTE.R.kms.map(k => { const [x, z] = RTE.toM(k[0] * RTE.S + RTE.R.E0, k[1] * RTE.S + RTE.R.N0); let bi = 0, bd = 1e18;
+      RST.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; bi = i; } }); return [cum[bi], k[2]]; }).sort((a, b) => a[0] - b[0]);
+    const sta = s => { let i = 1; while (i < K.length - 1 && K[i][0] < s) i++; const [s0, k0] = K[i - 1], [s1, k1] = K[i]; return k0 + (k1 - k0) * (s - s0) / ((s1 - s0) || 1); };
+    const at = s => { s = Math.max(0, Math.min(cum[cum.length - 1], s)); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+      const a = RST[lo], b = RST[hi], t = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1); return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, tx: a.tx, tz: a.tz, tpl: a.L || a.R }; };
+    const sOfSta = k => { let best = 0, bd = 1e18; for (let s = 0; s <= cum[cum.length - 1]; s += 10) { const d = Math.abs(sta(s) - k); if (d < bd) { bd = d; best = s; } } return best; };
+    return { len: cum[cum.length - 1], sta, at, sOfSta }; })();
+  const driveBtn = document.getElementById('driveOn'); driveBtn.hidden = !DRV;
+  const hud = document.createElement('div'); hud.className = 'drivehud'; hud.hidden = true;
+  hud.innerHTML = `<button id="dRun">⏸ หยุด</button><button id="dSlow">− ช้าลง</button><b id="dSpd"></b><button id="dFast">+ เร็วขึ้น</button>
+    <b id="dKm"></b><button id="dRev">กลับรถ</button><button id="dLane">เปลี่ยนเลน</button><select id="dGo" aria-label="ไปที่ กม."></select><button id="dLook">มองตรง</button><button id="dExit">ออก</button>
+    <small>ลากเมาส์เพื่อมองรอบ · ↑ ↓ ความเร็ว · Space หยุด/วิ่ง · R กลับรถ · Esc ออก · ระดับถนนนอกหน้างาน = ค่าสมมติ</small>`;
+  canvas.parentElement.appendChild(hud);
+  const fmtKm = k => { k = Math.round(k); return `กม.${Math.floor(k / 1000)}+${String(k % 1000).padStart(3, '0')}`; };
+  function driveHud() { hud.querySelector('#dSpd').textContent = `${Math.round(DRIVE.v * 3.6)} กม./ชม.`; hud.querySelector('#dKm').textContent = fmtKm(DRV.sta(DRIVE.s));
+    hud.querySelector('#dRun').textContent = DRIVE.run ? '⏸ หยุด' : '▶ วิ่ง'; }
+  function setDrive(on) { if (!DRV) return; DRIVE.on = on; hud.hidden = !on; driveBtn.setAttribute('aria-pressed', on); controls.enabled = !on; tween = null;
+    if (on) { if (!routeG.visible) setRoute(true);
+      // start at the station nearest to where the camera is looking
+      let bs = 0, bd = 1e18; for (let s = 0; s <= DRV.len; s += 10) { const p = DRV.at(s), d = (p.x - controls.target.x) ** 2 + (p.z - controls.target.z) ** 2; if (d < bd) { bd = d; bs = s; } }
+      DRIVE.s = bs; DRIVE.yaw = DRIVE.pitch = 0; DRIVE.y = null;
+      const sel = hud.querySelector('#dGo'); sel.innerHTML = '<option value="">ไปที่ กม. ...</option>' + RTE.R.kms.filter(k => k[2] % 1000 === 0).map(k => `<option value="${k[2]}">${fmtKm(k[2])}</option>`).join('');
+      driveHud(); }
+    else { const p = camera.position.clone(); controls.target.copy(p.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(40))); } }
+  const roadRay = new THREE.Raycaster(), _down = new THREE.Vector3(0, -1, 0);
+  function driveStep(dt) { const D = DRIVE; if (D.run) D.s += D.dir * D.v * dt;
+    if (D.s <= 0 || D.s >= DRV.len) { D.s = Math.max(0, Math.min(DRV.len, D.s)); D.run = false; driveHud(); }
+    const p = DRV.at(D.s), off = (p.tpl ? (D.lane ? 7.55 : 4.05) : 1.75) * -D.dir;   // left of the travel direction: −n going forward, +n going back
+    const x = p.x - p.tz * off, z = p.z + p.tx * off;   // normal n = (−tz, tx) points to RT.
+    let y = P.g0 - 100 + 0.6;
+    if (Math.abs(x) < 280 && Math.abs(z) < 190) {   // site: ray down onto the modelled road / bridge every 0.15 s
+      if ((D.rk = (D.rk || 0) + dt) > 0.15 || D.ys == null) { D.rk = 0; roadRay.set(V(x, 400, z), _down); roadRay.far = 800; roadRay.camera = camera;
+        const h = roadRay.intersectObjects(scene.children.filter(o => o !== routeG && o !== satNear && !o.isSprite), true).find(i => i.object.isMesh && !i.object.isInstancedMesh && i.object.visible && i.face && i.face.normal.y > 0.7 && !(i.object.material && i.object.material.transparent));
+        D.ys = h ? h.point.y : gy(x, z) + 0.6; }
+      y = D.ys; } else D.ys = null;
+    D.y = D.y == null ? y : D.y + (y - D.y) * Math.min(1, dt * 4);
+    const ah = DRV.at(D.s + D.dir * 30), far = Math.abs(ah.x - p.x) + Math.abs(ah.z - p.z) > 1e-3;   // at the ends of the route look along the tangent
+    const eye = V(x, D.y + 1.6, z), fwd = (far ? Math.atan2(ah.z - p.z, ah.x - p.x) : Math.atan2(p.tz * D.dir, p.tx * D.dir)) + D.yaw;
+    camera.position.copy(eye); controls.target.set(eye.x + Math.cos(fwd) * 30 * Math.cos(D.pitch), eye.y + Math.sin(D.pitch) * 30, eye.z + Math.sin(fwd) * 30 * Math.cos(D.pitch));
+    if ((driveStep.k = (driveStep.k || 0) + dt) > 0.25) { driveStep.k = 0; driveHud(); } }
+  driveBtn.addEventListener('click', () => setDrive(!DRIVE.on));
+  hud.querySelector('#dRun').addEventListener('click', () => { DRIVE.run = !DRIVE.run; driveHud(); });
+  hud.querySelector('#dSlow').addEventListener('click', () => { DRIVE.v = Math.max(5 / 3.6, DRIVE.v - 10 / 3.6); driveHud(); });
+  hud.querySelector('#dFast').addEventListener('click', () => { DRIVE.v = Math.min(150 / 3.6, DRIVE.v + 10 / 3.6); driveHud(); });
+  hud.querySelector('#dRev').addEventListener('click', () => { DRIVE.dir *= -1; DRIVE.run = true; driveHud(); });
+  hud.querySelector('#dLane').addEventListener('click', () => { DRIVE.lane = 1 - DRIVE.lane; });
+  hud.querySelector('#dLook').addEventListener('click', () => { DRIVE.yaw = DRIVE.pitch = 0; });
+  hud.querySelector('#dExit').addEventListener('click', () => setDrive(false));
+  hud.querySelector('#dGo').addEventListener('change', e => { if (e.target.value) { DRIVE.s = DRV.sOfSta(+e.target.value); DRIVE.y = null; driveHud(); } e.target.value = ''; });
+  { let drag = null; canvas.addEventListener('pointerdown', e => { if (DRIVE.on) drag = [e.clientX, e.clientY, DRIVE.yaw, DRIVE.pitch]; });
+    addEventListener('pointerup', () => { drag = null; });
+    addEventListener('pointermove', e => { if (!drag) return; DRIVE.yaw = drag[2] + (e.clientX - drag[0]) * 0.005; DRIVE.pitch = Math.max(-1.2, Math.min(1.2, drag[3] - (e.clientY - drag[1]) * 0.005)); }); }
+  addEventListener('keydown', e => { if (!DRIVE.on || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+    if (e.key === 'ArrowUp') DRIVE.v = Math.min(150 / 3.6, DRIVE.v + 10 / 3.6); else if (e.key === 'ArrowDown') DRIVE.v = Math.max(5 / 3.6, DRIVE.v - 10 / 3.6);
+    else if (e.key === ' ') DRIVE.run = !DRIVE.run; else if (e.key === 'r' || e.key === 'R') DRIVE.dir *= -1; else if (e.key === 'Escape') setDrive(false); else return;
+    e.preventDefault(); driveHud(); });
   (function loop() {
     if (tween) { tween.k = Math.min(1, tween.k + 0.045); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.from, tween.to, e); controls.target.lerpVectors(tween.tf, tween.tt, e); if (tween.k >= 1) tween = null; }
-    controls.update();
-    { const now = performance.now(), dt = Math.min(0.05, (now - _last) / 1000); _last = now; if (WIND.on) windStep(dt); }
+    { const now = performance.now(), dt = Math.min(0.05, (now - _last) / 1000); _last = now; if (WIND.on) windStep(dt); if (DRIVE.on) driveStep(dt); }
+    if (DRIVE.on) camera.lookAt(controls.target); else controls.update();
     scene.traverse(o => { if (o.isMesh) { const w = PRETTY ? pbr(o.material) : (FROM_PBR.get(o.material) || o.material); if (w !== o.material) o.material = w; }
       if (o.userData.farOnly) o.visible = camera.position.distanceTo(controls.target) > o.userData.farOnly; if (o.isSprite) { const d = o.getWorldPosition(_v).distanceTo(camera.position); o.visible = SHOW_LBL && d > (o.userData.minD || 17); } });
     renderer.render(scene, camera); requestAnimationFrame(loop);
