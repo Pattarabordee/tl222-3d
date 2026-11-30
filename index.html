@@ -22,6 +22,8 @@
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); }
 .app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; }
+.app.noside { grid-template-columns: minmax(0, 1fr); }
+.app.noside aside { display: none; }
 .stage { position: relative; min-width: 0; min-height: 0; }
 #c { display: block; width: 100%; height: 100%; touch-action: none; }
 .modes { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: 12px;
@@ -116,6 +118,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
       <button id="vroute">ทั้งแนวถนน</button>
       <select id="kmGo" aria-label="ไปที่ กม." hidden></select>
       <button id="lblOn" aria-pressed="true" title="เปิด/ปิดป้ายชื่อในโมเดล">ป้ายชื่อ</button>
+      <button id="sideOn" aria-pressed="true" title="ซ่อน/แสดงแถบข้อมูลด้านขวา ให้โมเดลเต็มจอ">แถบข้าง</button>
+      <button id="bldgOn" aria-pressed="true" title="เปิด/ปิดอาคารและบ้านเรือนทั้งหมด (รวมหลังที่ต้องรื้อสีแดง) ทุกมุมมอง">อาคาร</button>
+      <button id="treeOn" aria-pressed="true" title="เปิด/ปิดต้นไม้ทั้งหมด (ทั้งต้นที่ต้องตัดสีแดง) ทุกมุมมอง">ต้นไม้</button>
       <button id="prettyOn" aria-pressed="false" title="วัสดุ PBR แสงสะท้อนจากท้องฟ้า เงานุ่ม (ปิดถ้าเครื่องช้า)">โหมดสวย</button>
       <button id="vroad">มองตามถนน</button>
       <button id="vside">มองข้ามห้วย</button>
@@ -310,7 +315,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label id="routeDevL" hidden><input type="checkbox" id="routeDev" checked> <span style="background:linear-gradient(90deg,#7b3fa0,#e07b00,#2f6fd0,#d4b000)"></span>อุปกรณ์ตัดตอน/ป้องกันจาก PEA GIS (ม่วง รีโคลสเซอร์ · ส้ม สวิตช์ตัดโหลด · ฟ้าอมเขียว AirBreak · น้ำเงิน สวิตช์ตัดตอน · เหลือง ฟิวส์ · ชมพู ล่อฟ้าแรงสูง · ม่วงเทา ล่อฟ้าแรงต่ำ; วงแดง = อยู่ในแนวงานทาง + L.O.W.)</label>
         <button type="button" id="routeDevCsv" hidden>CSV ตำแหน่งอุปกรณ์ตัดตอน/ป้องกัน</button>
         <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
-        <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารจากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
+        <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารและบ้านเรือน (ภาพดาวเทียม AI ตีกรอบ ข้างละ 80 ม. + อาคารใน DWG ทล.)</label>
         <label id="routeTreeL" hidden><input type="checkbox" id="routeTree" checked> <span style="background:#3f7d3a"></span>พุ่มไม้จากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
         <label><input type="checkbox" id="satOn"> <span style="background:linear-gradient(90deg,#4d5b3a,#8a8f7a,#5d6b55)"></span>ภาพดาวเทียม (Esri World Imagery)</label>
         <p class="assume" id="satNote" hidden></p>
@@ -1414,7 +1419,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); g.computeVertexNormals(); routeG.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x5f8fa8, side: THREE.DoubleSide }))); }
     for (const b of R.bldgs) { const pts = []; for (let i = 0; i < b.length; i += 2) { const [x, z] = toM(b[i] * S + R.E0, b[i + 1] * S + R.N0); pts.push(new THREE.Vector2(x, -z)); }
       const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 4, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, g0, 0);
-      const m = new THREE.Mesh(g, [M(0xb5533c), M(0xe3ddd0)]); m.castShadow = true; routeG.add(m); }
+      const m = new THREE.Mesh(g, [M(0xb5533c), M(0xe3ddd0)]); m.name = 'bldg'; m.castShadow = true; m.visible = document.getElementById('routeSat').checked; routeG.add(m); }
     // satellite buildings / trees outside the site terrain (the part on the site is satNear, shown in every view)
     if (window.SATF) { const sg = new THREE.Group(); sg.name = 'satf'; routeG.add(sg); satBuild(false, sg, g0); }
     // thin CAD lines of the design (optional, for checking against the drawing)
@@ -1633,7 +1638,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
   }
   // buildings and trees toggle separately (checkboxes routeSat / routeTree), both near and far groups
   function satVis() { const on = { bldg: document.getElementById('routeSat').checked, tree: document.getElementById('routeTree').checked };
-    for (const g of [satNear, routeG.getObjectByName('satf')]) if (g) g.children.forEach(m => { m.visible = on[m.name]; }); }
+    for (const g of [satNear, routeG.getObjectByName('satf')]) if (g) g.children.forEach(m => { m.visible = on[m.name]; });
+    routeG.children.forEach(m => { if (m.name === 'bldg') m.visible = on.bldg; }); }   // DOH DWG buildings follow the building switch too
   const satNear = new THREE.Group(); scene.add(satNear);
   function setRoute(on) {
     routeG.visible = on; FOG.near = on ? 40000 : 450; FOG.far = on ? 80000 : 900; camera.far = on ? 60000 : 1200; camera.updateProjectionMatrix();
@@ -1655,6 +1661,12 @@ table.ph th { color: var(--muted); font-weight: 600; }
     document.getElementById('routeCad').addEventListener('change', e => { const c = routeG.getObjectByName('cad'); if (c) c.visible = e.target.checked; });
     satBuild(true, satNear); document.getElementById('routeSatL').hidden = document.getElementById('routeTreeL').hidden = !window.SATF;
     for (const id of ['routeSat', 'routeTree']) document.getElementById(id).addEventListener('change', satVis);
+    // toolbar buttons = the same switches as the "อาคาร" / "พุ่มไม้" checkboxes, kept in sync both ways
+    for (const [bid, cid] of [['bldgOn', 'routeSat'], ['treeOn', 'routeTree']]) { const btn = document.getElementById(bid), cb = document.getElementById(cid);
+      btn.hidden = cid === 'routeTree' && !window.SATF;
+      btn.addEventListener('click', () => { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); });
+      cb.addEventListener('change', () => btn.setAttribute('aria-pressed', cb.checked)); }
+    document.getElementById('routeSatL').hidden = false;   // also switches the DWG buildings, so shown without satellite data
     document.getElementById('routeCm').addEventListener('change', () => { if (routeG.children.length) buildRoute(); });
     document.getElementById('routeDev').addEventListener('change', e => { const c = routeG.getObjectByName('gisd'); if (c) c.visible = e.target.checked; });
     document.getElementById('routeDevCsv').addEventListener('click', () => { const D = routeG.userData.dev || []; if (!D.length) return;
@@ -1876,6 +1888,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
     renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas.parentElement); resize();
+  // hide / show the right-hand sheet; the canvas follows through the ResizeObserver above
+  document.getElementById('sideOn').addEventListener('click', e => { const hide = document.querySelector('.app').classList.toggle('noside');
+    e.currentTarget.setAttribute('aria-pressed', !hide); });
   let SHOW_LBL = true;
   const wRun = document.getElementById('wRun');
   wRun.addEventListener('click', () => { WIND.on = !WIND.on; streakG.visible = WIND.on; wRun.textContent = WIND.on ? '■ หยุดจำลอง' : '▶ เริ่มจำลองแรงลม';
