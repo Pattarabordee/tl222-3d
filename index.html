@@ -314,7 +314,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <select id="route115Go" hidden></select> <button type="button" id="routePoleCsv" hidden>CSV รายชื่อเสาที่ต้องย้าย (ตามตัวเลือก)</button>
         <label id="routeDevL" hidden><input type="checkbox" id="routeDev" checked> <span style="background:linear-gradient(90deg,#7b3fa0,#e07b00,#2f6fd0,#d4b000)"></span>อุปกรณ์ตัดตอน/ป้องกันจาก PEA GIS (ม่วง รีโคลสเซอร์ · ส้ม สวิตช์ตัดโหลด · ฟ้าอมเขียว AirBreak · น้ำเงิน สวิตช์ตัดตอน · เหลือง ฟิวส์ · ชมพู ล่อฟ้าแรงสูง · ม่วงเทา ล่อฟ้าแรงต่ำ; วงแดง = อยู่ในแนวงานทาง + L.O.W.)</label>
         <button type="button" id="routeDevCsv" hidden>CSV ตำแหน่งอุปกรณ์ตัดตอน/ป้องกัน</button>
-        <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx"> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
+        <label id="routeGisxL" hidden><input type="checkbox" id="routeGisx" checked> <span style="background:#2f6fd0"></span>เสา PEA GIS ที่ ทล. ไม่ได้สำรวจ (สีตามแรงดัน ความสูงตาม GIS)</label>
         <label id="routeSatL" hidden><input type="checkbox" id="routeSat" checked> <span style="background:#d9a066"></span>อาคารและบ้านเรือน (ภาพดาวเทียม AI ตีกรอบ ข้างละ 80 ม. + อาคารใน DWG ทล.)</label>
         <label id="routeTreeL" hidden><input type="checkbox" id="routeTree" checked> <span style="background:#3f7d3a"></span>พุ่มไม้จากภาพดาวเทียม (AI ตีกรอบ ข้างละ 80 ม.)</label>
         <label><input type="checkbox" id="satOn"> <span style="background:linear-gradient(90deg,#4d5b3a,#8a8f7a,#5d6b55)"></span>ภาพดาวเทียม (Esri World Imagery)</label>
@@ -1343,6 +1343,36 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const DEVN = { RC: 'รีโคลสเซอร์', CB: 'เซอร์กิตเบรกเกอร์', LBS: 'สวิตช์ตัดโหลด (LoadBreak Switch SF6)', AB: 'สวิตช์ AirBreak', DS: 'สวิตช์ตัดตอน (Disconnecting)',
     FU: 'ฟิวส์คัตเอาต์ (Fuse Dropout)', LAM: 'ล่อฟ้าแรงสูง (MV LA)', LAL: 'ล่อฟ้าแรงต่ำ (LV LA)', SW: 'สวิตช์/ฟิวส์อื่น' };
   const devH = d => devGrp(d) === 'LAL' ? 7 : 11.5;   // marker heights = ค่าสมมติ (LV attachment 7 m as for GIS LV lines)
+  // ---- simple 3D models of the devices (display only; all sizes and mounting heights = ค่าสมมติ, not from a PEA drawing) ----
+  // frame: origin at the pole foot, x along the line, z across (crossarm, phases at −0.95 / 0 / +0.95 as the conductors), y up; h = 22 kV attachment height
+  const DEV_MAT = new THREE.MeshLambertMaterial({ vertexColors: true }), DEV_GEO = {};
+  const DC = { tank: 0x8d9499, dark: 0x4a5156, porc: 0x7a4a2e, poly: 0x6f7378, galv: 0xb7bcbf, fuse: 0x2b2b2b, cab: 0xc9ccc4, blade: 0xd9dcdf };
+  function devGeo(g, h) { if (DEV_GEO[g]) return DEV_GEO[g];
+    const parts = [], add = (geo, c, x, y, z, rx = 0, rz = 0) => { geo = geo.index ? geo.toNonIndexed() : geo;
+      geo.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), V(1, 1, 1)));
+      const col = new THREE.Color(c), n = geo.attributes.position.count, ca = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(ca, i * 3);
+      geo.setAttribute('color', new THREE.BufferAttribute(ca, 3)); parts.push(geo); };
+    const box = (sx, sy, sz, c, x, y, z) => add(new THREE.BoxGeometry(sx, sy, sz), c, x, y, z);
+    const cyl = (r, l, c, x, y, z, rx = 0, rz = 0, seg = 10) => add(new THREE.CylinderGeometry(r, r, l, seg), c, x, y, z, rx, rz);
+    const ins = (x, y, z, r = 0.055, l = 0.32, c = DC.porc) => { cyl(r * 0.6, l, c, x, y + l / 2, z); for (let k = 0; k < 3; k++) cyl(r, 0.025, c, x, y + 0.06 + k * l / 3.4, z); };   // post insulator with sheds
+    const arm = (y, len = 2.4) => box(0.1, 0.1, len, DC.galv, 0.12, y, 0);
+    const rod = (yTop) => { cyl(0.016, yTop - 1.5, DC.galv, 0.2, (yTop + 1.5) / 2, 0); box(0.05, 0.05, 0.35, DC.dark, 0.2, 1.5, 0); };   // operating rod + handle at 1.5 m
+    const Z = [-0.95, 0, 0.95];
+    if (g === 'FU') { arm(h - 0.9); for (const z of Z) { cyl(0.045, 0.42, DC.porc, 0.25, h - 0.55, z, 0, 0.35); cyl(0.022, 0.45, DC.fuse, 0.36, h - 0.6, z, 0, 0.35); } }   // fuse cut-outs, tilted 20°
+    else if (g === 'DS' || g === 'AB') { arm(h - 0.8); for (const z of Z) { ins(0.0, h - 0.75, z); ins(0.5, h - 0.75, z); box(0.6, 0.03, 0.07, DC.blade, 0.25, h - 0.4, z); }
+      if (g === 'AB') { box(0.08, 0.08, 2.4, DC.galv, 0.25, h - 0.82, 0); rod(h - 0.85); } }   // AirBreak: ganged 3-pole with operating rod
+    else if (g === 'LBS') { arm(h - 0.75); box(0.45, 0.5, 1.1, DC.tank, 0.45, h - 1.6, 0);   // SF6 tank under the crossarm, 6 bushings, operating rod
+      for (const z of [-0.35, 0, 0.35]) for (const x of [0.3, 0.6]) cyl(0.04, 0.38, DC.poly, x, h - 1.15, z, 0, x < 0.45 ? 0.3 : -0.3); rod(h - 1.85); }
+    else if (g === 'RC') { arm(h - 0.75); box(0.55, 0.75, 0.65, DC.dark, 0.5, h - 1.9, 0);   // recloser tank, 6 bushings, control cabinet at 1.8 m and its cable
+      for (const z of [-0.22, 0, 0.22]) for (const x of [0.35, 0.65]) cyl(0.045, 0.45, DC.poly, x, h - 1.3, z, 0, x < 0.5 ? 0.25 : -0.25);
+      box(0.32, 0.8, 0.55, DC.cab, 0.3, 1.8, 0); cyl(0.015, h - 2.3 - 2.2, DC.fuse, 0.28, (h - 2.3 + 2.2) / 2, 0.15); }
+    else if (g === 'LAM') { box(0.08, 0.08, 2.2, DC.galv, 0.18, h - 0.55, 0); for (const z of Z) { cyl(0.035, 0.42, DC.poly, 0.25, h - 0.3, z); for (let k = 0; k < 4; k++) cyl(0.065, 0.02, DC.poly, 0.25, h - 0.46 + k * 0.1, z); } }
+    else if (g === 'LAL') { for (const y of [6.85, 6.65, 6.45]) { cyl(0.03, 0.16, DC.poly, 0.28, y, 0.15); box(0.12, 0.03, 0.03, DC.galv, 0.2, y, 0.15); } }
+    else { box(0.4, 0.4, 0.4, DC.tank, 0.3, h - 1, 0); }
+    // merge (all non-indexed, position / normal / color)
+    const len = parts.reduce((s, p) => s + p.attributes.position.count, 0), geo = new THREE.BufferGeometry();
+    for (const a of ['position', 'normal', 'color']) { const arr = new Float32Array(len * 3); let o = 0; for (const p of parts) { arr.set(p.attributes[a].array, o); o += p.attributes[a].array.length; } geo.setAttribute(a, new THREE.BufferAttribute(arr, 3)); }
+    geo.computeBoundingSphere(); return DEV_GEO[g] = geo; }
   const gCls = p =>!p.gm ? 'none' : p.gm[0] === 0 ? 'gm' : p.gm[0] === 1 ? 'gp' : p.gm[4] <= GLN ? 'gl' : 'gn';
   const GCOL = { gm: new THREE.Color(0x2e8b57), gp: new THREE.Color(0xc9a227), gl: new THREE.Color(0xe07b24), gn: new THREE.Color(0xc0262d), none: new THREE.Color(0x8a8f8c) };
   const GNM = { gm: 'ตรงกับ GIS', gp: 'น่าจะต้นเดียวกัน', gl: 'ไม่พบใน GIS แต่สาย GIS ผ่าน', gn: 'ไม่พบใน GIS', none: '-' };
@@ -1486,18 +1516,58 @@ table.ph th { color: var(--muted); font-weight: 600; }
     // PEA GIS line routes (tools/gis_lines.py): one line per GIS conductor feature, spans between its vertices (= poles).
     // Attachment height 115 kV 18 m / 22 kV 10.2 m / LV 7 m and sag are ค่าสมมติ. A span is to be taken down when either end is within
     // the road works + L.O.W. (shoulder edge + 1:2 slope + L.O.W., from the design section) or within 3 m of a pole drawn red.
+    // nearest surveyed pole (for snapping GIS vertices / devices onto the drawn poles) and 22 kV GIS segments near a point (device orientation)
+    const poleGrid = new Map(); routePts.forEach(p => { const k = Math.floor(p.x / 10) + ',' + Math.floor(p.z / 10); (poleGrid.get(k) || poleGrid.set(k, []).get(k)).push(p); });
+    const snapPole = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const p of poleGrid.get(i + ',' + j) || []) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = p; } } return best; };
+    const segGrid = new Map(), segNear = (x, z) => { let best = null, bd = 1e9; const ci = Math.floor(x / 20), cj = Math.floor(z / 20);
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const s of segGrid.get(i + ',' + j) || []) {
+        const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1))), d = (s[0] + dx * t - x) ** 2 + (s[1] + dz * t - z) ** 2;
+        if (d < bd) { bd = d; best = s; } } return best; };
+    const groundY = (x, z) => Math.abs(x) < 280 && Math.abs(z) < 190 ? gy(x, z) : g0;
     if (window.GISL) {
-      const HT = [0, 18, H, 7], COL = [null, new THREE.Color(0x1c2f6e), new THREE.Color(0x6b4a1d), new THREE.Color(0x5f6b66)];
+      const HT = [0, 18, H, 7], COL = [null, new THREE.Color(0x1c2f6e), new THREE.Color(0x6b4a1d), new THREE.Color(0x3a3f3c)], RED = new THREE.Color(0xd7262d);
+      // conductors per voltage, all ค่าสมมติ: phase position (across the line, metres; drop below the attachment height, metres) and display radius
+      // 115 kV: 3 phases one above the other on the road side 1.6 m out, 2.2 m apart; 22 kV: 3 phases on the crossarm at −0.95 / 0 / +0.95 (as the surveyed poles);
+      // LV: 4-wire rack 0.2 m apart. Radius drawn larger than the real conductor (12–15 mm) so the wires stay visible.
+      const PH = [null, [[1.6, 0], [1.6, -2.2], [1.6, -4.4]], [[-0.95, -0.05], [0, -0.05], [0.95, -0.05]], [[0.15, 0], [0.15, -0.2], [0.15, -0.4], [0.15, -0.6]]], RAD = [0, 0.03, 0.025, 0.02];
+      const wire = [[], [], [], []], wireRed = [], _q = new THREE.Quaternion(), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _mm = new THREE.Matrix4(), _sc = new THREE.Vector3(), _mid = new THREE.Vector3();
+      const piece = (out, A, B, r) => { _d.subVectors(B, A); const len = _d.length(); if (len < 1e-3) return; _q.setFromUnitVectors(_up, _d.divideScalar(len));
+        _mid.addVectors(A, B).multiplyScalar(0.5); _mm.compose(_mid, _q, _sc.set(r, len, r)); for (const e of _mm.elements) out.push(e); };
       const moving = routeBad.map(i => routePts[i]), near3 = (x, z) => moving.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 9);
       const goes = (x, z) => onRoad(x, z, EMB * 2 + P.low) || near3(x, z);
-      const pos = [], col = [], red = []; let nRed = 0, nAll = 0, n22 = 0, nRedU = 0, len22 = 0, routeLen = 0, inCct = 0, inRoute = 0; const spanKeys = new Set(), seen = new Map();
-      for (const [li, l] of GISL.l.entries()) { const v = l[0], P3 = [];
-        for (let i = 1; i < l.length; i += 2) { const [x, z] = toM(l[i] * S + R.E0, l[i + 1] * S + R.N0); P3.push([x, z, goes(x, z)]); }
+      // Nodes = poles: GIS vertices of the same voltage within 2.5 m are one pole (GIS often draws two circuits of one pole as separate lines 1–2 m apart);
+      // a 22 kV node within 3 m of a surveyed pole sits on that pole and uses its crossarm, else its crossarm is square to the mean direction of the spans meeting there.
+      // Each further line at a node hangs one level lower (22 kV crossarm 1.6 m below, LV 0.8 m, 115 kV on the other side of the pole) = ค่าสมมติ.
+      const LM = GISL.l.map(l => { const P = []; for (let i = 1; i < l.length; i += 2) P.push(toM(l[i] * S + R.E0, l[i + 1] * S + R.N0)); return P; });
+      const NR = 2.5, nodeGrid = new Map(), nodeAt = (v, x, z) => { const ci = Math.floor(x / NR), cj = Math.floor(z / NR);
+        for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const n of nodeGrid.get(v + ':' + i + ',' + j) || []) if ((n.x0 - x) ** 2 + (n.z0 - z) ** 2 < NR * NR) return n;
+        const q = v === 2 ? snapPole(x, z, 3) : null, n = { v, x0: x, z0: z, x: q ? q.x : x, z: q ? q.z : z, y: q ? q.y : groundY(x, z), pole: q, a: [0, 0], lines: [] };
+        const k = v + ':' + ci + ',' + cj; (nodeGrid.get(k) || nodeGrid.set(k, []).get(k)).push(n); return n; };
+      const LN = LM.map((P, li) => { const v = GISL.l[li][0], N = P.map(p => nodeAt(v, p[0], p[1]));
+        for (let i = 1; i < P.length; i++) { const t = Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]); for (const n of [N[i - 1], N[i]]) { n.a[0] += Math.cos(2 * t); n.a[1] += Math.sin(2 * t); } }
+        N.forEach((n, i) => { if (i > 0 && i < N.length - 1 && !n.lines.includes(li)) n.lines.push(li); }); return N; });   // only lines passing through take a level
+      const nodeLat = n => { if (n.pole) return [Math.sin(n.pole.ry), Math.cos(n.pole.ry)]; const t = Math.atan2(n.a[1], n.a[0]) / 2; return [-Math.sin(t), Math.cos(t)]; };
+      routeG.userData.nodeNear = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / NR), cj = Math.floor(z / NR);   // for the device models
+        for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) for (const n of nodeGrid.get('2:' + i + ',' + j) || []) { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; best = n; } }
+        return best && { x: best.x, z: best.z, y: best.y, lat: nodeLat(best) }; };
+      const pos = [], col = []; let nRed = 0, nAll = 0, n22 = 0, nRedU = 0, len22 = 0, routeLen = 0, inCct = 0, inRoute = 0; const spanKeys = new Set(), seen = new Map();
+      for (const [li, l] of GISL.l.entries()) { const v = l[0], P3 = LM[li].map(([x, z]) => [x, z, goes(x, z)]);
+        // frame at each vertex: its node's position and crossarm, turned to this line's own side (keeps the phase order along the line), and this line's level at the node
+        const fr = P3.map((p, i) => { const a = P3[Math.max(0, i - 1)], b = P3[Math.min(P3.length - 1, i + 1)], n = LN[li][i], [nx, nz] = nodeLat(n);
+          const s = Math.sign(nx * -(b[1] - a[1]) + nz * (b[0] - a[0])) || 1, lev = Math.min(1, Math.max(0, n.lines.indexOf(li)));   // 2 levels at most; a line ending here joins the top level
+          return { x: n.x, z: n.z, y: n.y, lx: nx * s, lz: nz * s, dy: v === 2 ? -1.6 * lev : v === 3 ? -0.8 * lev : -0.0 * lev, mir: v === 1 && lev % 2 ? -1 : 1 }; });
         for (let i = 1; i < P3.length; i++) { const [ax, az, ra] = P3[i - 1], [bx, bz, rb] = P3[i];
           if (Math.abs(ax) < 235 && Math.abs(az) < 60 && Math.abs(bx) < 235 && Math.abs(bz) < 60) continue;   // the detailed bridge model owns this stretch
           const L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-          const ya = (Math.abs(ax) < 280 && Math.abs(az) < 190 ? gy(ax, az) : g0) + HT[v], yb = (Math.abs(bx) < 280 && Math.abs(bz) < 190 ? gy(bx, bz) : g0) + HT[v], sag = 0.0012 * L * L / 8 + 0.3, n = Math.max(4, Math.min(16, Math.ceil(L / 10)));
+          if (v === 2) { const k = Math.floor((ax + bx) / 40) + ',' + Math.floor((az + bz) / 40); (segGrid.get(k) || segGrid.set(k, []).get(k)).push([ax, az, bx, bz]); }
+          const ya = groundY(ax, az) + HT[v], yb = groundY(bx, bz) + HT[v], sag = 0.0012 * L * L / 8 + 0.3, n = Math.max(4, Math.min(16, Math.ceil(L / 10)));
           const pts = []; for (let k = 0; k <= n; k++) { const t = k / n; pts.push(V(ax + (bx - ax) * t, ya + (yb - ya) * t - 4 * sag * t * (1 - t), az + (bz - az) * t)); }
+          // phase wires (near view): sagged chords between the vertex frames
+          { const A = fr[i - 1], B = fr[i], isRed = v === 2 && (ra || rb), m = Math.max(3, Math.min(8, Math.ceil(L / 12)));
+            for (const [d, dy] of PH[v]) { let prev = null; const da = d * A.mir, db = d * B.mir, ya0 = A.y + HT[v] + dy + A.dy, yb0 = B.y + HT[v] + dy + B.dy;
+              for (let k = 0; k <= m; k++) { const t = k / m, cur = V(A.x + A.lx * da + (B.x + B.lx * db - A.x - A.lx * da) * t, ya0 + (yb0 - ya0) * t - 4 * sag * t * (1 - t), A.z + A.lz * da + (B.z + B.lz * db - A.z - A.lz * da) * t);
+                if (prev) piece(isRed ? wireRed : wire[v], prev, cur, isRed ? 0.05 : RAD[v]); prev = cur; } } }
           nAll++;
           if (v === 2) {   // quantities: sample every 1 m; circuit length inside the works, and route length where a sample within 1.5 m was not counted yet (circuits on the same poles = once)
             const k1 = `${Math.round(ax)},${Math.round(az)}`, k2 = `${Math.round(bx)},${Math.round(bz)}`, sk = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
@@ -1508,13 +1578,14 @@ table.ph th { color: var(--muted); font-weight: 600; }
               for (let i = ci - 1; i <= ci + 1 && !dup; i++) for (let j = cj - 1; j <= cj + 1 && !dup; j++) for (const q of seen.get(gk(i, j)) || []) if (q[2] !== li && (q[0] - x) ** 2 + (q[1] - z) ** 2 < 2.25) { dup = true; break; }   // only another GIS line counts as a duplicate
               len22 += st; if (!dup) { routeLen += st; (seen.get(gk(ci, cj)) || seen.set(gk(ci, cj), []).get(gk(ci, cj))).push([x, z, li]); }
               if (goes(x, z)) { inCct += st; if (!dup) inRoute += st; } } }
-          // only 22 kV spans are marked / counted (LV and 115 kV stay in their colour)
-          if (v === 2 && (ra || rb)) { nRed++; red.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.06, 5).toNonIndexed().attributes.position.array); }
-          else for (let k = 1; k < pts.length; k++) { pos.push(...pts[k - 1].toArray(), ...pts[k].toArray()); for (let c = 0; c < 2; c++) col.push(COL[v].r, COL[v].g, COL[v].b); } } }
+          // only 22 kV spans are marked / counted (LV and 115 kV stay in their colour); far view = one centre line per span
+          const c3 = v === 2 && (ra || rb) ? (nRed++, RED) : COL[v];
+          for (let k = 1; k < pts.length; k++) { pos.push(...pts[k - 1].toArray(), ...pts[k].toArray()); for (let c = 0; c < 2; c++) col.push(c3.r, c3.g, c3.b); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      routeG.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
-      if (red.length) { const all = new Float32Array(red.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of red) { all.set(a, o); o += a.length; }
-        const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(all, 3)); rg.computeVertexNormals(); routeG.add(new THREE.Mesh(rg, poleCutMat)); }
+      const far = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); far.userData.farOnly = 1500; routeG.add(far);
+      const cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+      for (const [arr, mat] of [...[1, 2, 3].map(v => [wire[v], new THREE.MeshLambertMaterial({ color: COL[v] })]), [wireRed, poleCutMat]]) { if (!arr.length) continue;
+        const im = new THREE.InstancedMesh(cyl, mat, arr.length / 16); im.instanceMatrix.array.set(arr); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.name = 'wire'; routeG.add(im); }
       routeG.userData.redSpans = nRed; routeG.userData.gisSpans = nAll; routeG.userData.mvSpans = n22; routeG.userData.redU = nRedU;
       Object.assign(routeG.userData, { mvKm: len22 / 1000, mvRouteKm: routeLen / 1000, inCctKm: inCct / 1000, inRouteKm: inRoute / 1000 });
     }
@@ -1536,12 +1607,21 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const D = GISD.d.map(q => { const [x, z] = toM(q[2] * S + R.E0, q[3] * S + R.N0), y = Math.abs(x) < 280 && Math.abs(z) < 190 ? gy(x, z) : g0;
         return { kind: q[0], st: q[1], x, y, z, sta: q[4], off: q[5], normal: q[6], op: q[7], amp: q[8], ka: q[9], zone: onRoad(x, z, EMB * 2 + P.low) }; });
       routeG.userData.dev = D;
-      const im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.9), new THREE.MeshLambertMaterial({ color: 0xffffff }), D.length);
-      const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(2.2, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe0242c, transparent: true, opacity: .35, depthWrite: false }), Math.max(1, D.filter(d => d.zone).length));
-      let h = 0; halo.count = 0;
-      D.forEach((d, k) => { m4.makeTranslation(d.x, d.y + devH(d), d.z); im.setMatrixAt(k, m4); im.setColorAt(k, new THREE.Color(DEVC[devGrp(d)]));
-        if (d.zone) { halo.setMatrixAt(h++, m4); halo.count = h; } });
-      gd.add(im, halo);
+      // 3D model per device, standing on the surveyed pole within 4 m (else on its own 12 m pole), local x along the 22 kV line, z across (crossarm)
+      const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(2.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe0242c, transparent: true, opacity: .3, depthWrite: false }), Math.max(1, D.filter(d => d.zone).length));
+      let h = 0; halo.count = 0; const byG = new Map(), ownPole = [];
+      // stand on the 22 kV node (pole) of the drawn wires within 4 m, so the device meets the conductors; else the surveyed pole; else its own pole
+      D.forEach(d => { const nd = routeG.userData.nodeNear?.(d.x, d.z, 4), q = nd ? null : snapPole(d.x, d.z, 4), s = segNear(d.x, d.z);
+        let ry = s ? Math.atan2(-(s[3] - s[1]), s[2] - s[0]) : 0;
+        if (nd) { d.x = nd.x; d.z = nd.z; d.y = nd.y; ry = Math.atan2(nd.lat[0], nd.lat[1]); if (!snapPole(d.x, d.z, 0.5)) ownPole.push(d); }
+        else if (q) { d.x = q.x; d.z = q.z; d.y = q.y; ry = q.ry; } else ownPole.push(d);
+        const g = devGrp(d), mat = new THREE.Matrix4().compose(V(d.x, d.y, d.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(1, 1, 1));
+        (byG.get(g) || byG.set(g, []).get(g)).push(mat);
+        if (d.zone) { halo.setMatrixAt(h++, m4.makeTranslation(d.x, d.y + devH(d) - 1, d.z)); halo.count = h; } });
+      for (const [g, Ms] of byG) { const im = new THREE.InstancedMesh(devGeo(g, H), DEV_MAT, Ms.length); Ms.forEach((m, k) => im.setMatrixAt(k, m)); im.castShadow = true; im.name = 'dev'; gd.add(im); }
+      if (ownPole.length) { const pole = new THREE.CylinderGeometry(POLE_W.p12[0] / Math.SQRT2, POLE_W.p12[1] / Math.SQRT2, H + 0.4, 4, 1).rotateY(Math.PI / 4).translate(0, (H + 0.4) / 2, 0);
+        const ip = new THREE.InstancedMesh(pole, PART_MAT.concrete, ownPole.length); ownPole.forEach((d, k) => ip.setMatrixAt(k, m4.makeTranslation(d.x, d.y, d.z))); gd.add(ip); }
+      gd.add(halo);
       const pp = D.flatMap(d => [d.x, d.y + devH(d), d.z]), cc = D.flatMap(d => new THREE.Color(DEVC[devGrp(d)]).toArray());
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
       const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, vertexColors: true })); pts.userData.farOnly = 1500; gd.add(pts); }
