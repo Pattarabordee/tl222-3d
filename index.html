@@ -261,7 +261,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       <p class="note" style="border:0;padding:0;margin:0 0 8px">เปลี่ยนสาย 22 kV ช่วงข้ามเป็นสายเคเบิลอากาศ (TAC) ยึดด้านนอกคาน Box Beam ตัวริมนอกของสะพานแต่ละฝั่ง ตามแบบ 2326 (SA2-015/52008) มีเสาเปลี่ยนชนิดสาย 2314A (SA2-015/51003) ที่หัวสะพานทั้งสองด้าน RT. รับวงจร H-Frame, LT. รับ 22 kV ที่พาดใต้ 115 kV สาย 115 kV ไม่เปลี่ยน</p>
       <div class="calc">
         <label for="tacN">จำนวนวงจรฝั่ง RT. (1 = ตัด DE วงจรล่าง)</label><input id="tacN" type="number" min="1" max="2" step="1" value="1">
-        <label for="tacSp">ระยะจุดยึดสูงสุด (ม.)</label><input id="tacSp" type="number" step="0.5" value="10">
+        <label for="tacSp">ระยะจุดยึดสูงสุด (ม.)</label><input id="tacSp" type="number" min="1" step="0.5" value="10">
         <label for="tacSag">ระยะหย่อนระหว่างจุดยึด (ม.)</label><input id="tacSag" type="number" step="0.05" value="0.3">
         <label for="tacY">ระดับจุดยึดเทียบพื้นสะพาน (ม.)</label><input id="tacY" type="number" step="0.05" value="-0.35">
         <label for="tacTr">เสา 2314A ห่างตอม่อริมตามแนวทาง (ม.)</label><input id="tacTr" type="number" step="0.5" value="5">
@@ -379,12 +379,12 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const avg = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   // pole lines, optionally shifted sideways (offset) away from the road: 115 kV westwards (+offset), 22 kV eastwards (−offset)
   const SH = { s115: 0, s22: 0 };
-  const HFP = () => [DOH.hfS, DOH.hfN].map(f => f.map(([x, o]) => [x, o - SH.s22]));                   // H-Frame poles [along, offset]
+  const HFP = (s22 = SH.s22) => [DOH.hfS, DOH.hfN].map(f => f.map(([x, o]) => [x, o - s22]));                   // H-Frame poles [along, offset]
   let HF, P115, P22, L22, L115;
-  function applyShift() {
-    HF = HFP().map(f => avg(...f)).map(([x, o]) => [x, Z(o)]);                                         // H-Frame centres [x, z]
-    P115 = DOH.p115.map(([x, o]) => [x, Z(o + SH.s115)]);
-    P22 = [DOH.p22[0], Z(DOH.p22[1] - SH.s22)];
+  function applyShift(s115 = SH.s115, s22 = SH.s22) {
+    HF = HFP(s22).map(f => avg(...f)).map(([x, o]) => [x, Z(o)]);                                         // H-Frame centres [x, z]
+    P115 = DOH.p115.map(([x, o]) => [x, Z(o + s115)]);
+    P22 = [DOH.p22[0], Z(DOH.p22[1] - s22)];
     L22 = Math.hypot(HF[1][0] - HF[0][0], HF[1][1] - HF[0][1]); L115 = Math.hypot(P115[2][0] - P115[1][0], P115[2][1] - P115[1][1]);
   }
   applyShift();
@@ -409,7 +409,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
 
   const P = { mode: 1, ROW: 30, low: 1.5, g0: 99.0, clr: 14.5 };   // clr: pole distance from CL the DOH requires (นำเสนอสาธารณูปโภคที่ติดขัด ทล.222, 14.50 ม.)
   const num = id => parseFloat(document.getElementById(id).value);
-  const list = id => document.getElementById(id).value.split(/[,;\s]+/).map(parseFloat).filter(v => !isNaN(v));
+  const _lastList = {};   // phase positions: exactly 3 numbers, otherwise keep the last complete list and mark the field
+  const list = id => { const el = document.getElementById(id), v = el.value.split(/[,;\s]+/).map(parseFloat).filter(v => !isNaN(v)), good = v.length === 3;
+    el.style.outline = good ? '' : '2px solid #c0262d'; el.title = good ? '' : 'ต้องมี 3 ตัวเลข (3 เฟส) โมเดลยังใช้ค่าล่าสุดที่ครบ';
+    return good ? (_lastList[id] = v) : (_lastList[id] || el.defaultValue.split(',').map(parseFloat)); };
 
   const canvas = document.getElementById('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -614,7 +617,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   function gapNow(e, th) {   // horizontal gap to the bridge deck edges and over-deck flag for a swung conductor
     let h = Infinity, over = false;
     for (let i = 0; i <= 120; i++) { const q = rotPt(e, th, spanPt(e.a, e.b, e.sag, i / 120));
-      if (onSlab(q.x) && inDeck(q.z)) over = true; if (onBridge(q.x)) h = Math.min(h, deckGap(q.z)); }
+      if (onSlab(q.x) && inDeck(q.z)) over = true; if (onSlab(q.x)) h = Math.min(h, deckGap(q.z)); }
     return { h, over };
   }
   const line = (pts, m, grp) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m); if (m.isLineDashedMaterial) l.computeLineDistances(); grp.add(l); return l; };
@@ -844,7 +847,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const onSlab = x => x >= DOH.slab[0] && x <= DOH.slab[1];
   const inDeck = z => (z >= DOH.lt[0] && z <= DOH.lt[1]) || (z >= DOH.rt[0] && z <= DOH.rt[1]);
   const deckGap = z => inDeck(z) ? 0 : Math.min(...[...DOH.lt, ...DOH.rt].map(e => Math.abs(z - e)));
-  function clearance(a, b, sag) {
+  const reqH = kind => kind === 'SAC' ? 0.90 : 1.80;   // horizontal to a bridge with vehicles, 22 kV (M 8.8)
+  // horizontal gap is checked along the deck and the approach slabs, the same range as calc/check_22kv.py
+  function clearance(a, b, sag, near = 1.80) {
     const r = { vDeck: Infinity, pDeck: null, vRoad: Infinity, pRoad: null, h: Infinity, pH: null, over: false, enc: [] };
     const N = 2000; let cur = null;
     for (let i = 0; i <= N; i++) {
@@ -852,9 +857,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const road = p.z >= -edgeW(p.x) && p.z <= edgeE(p.x);
       if (road && p.y < r.vRoad) { r.vRoad = p.y; r.pRoad = p; }
       if (onSlab(p.x) && inDeck(p.z)) { r.over = true; if (p.y < r.vDeck) { r.vDeck = p.y; r.pDeck = p; } }
-      if (onBridge(p.x)) { const d = deckGap(p.z); if (d < r.h) { r.h = d; r.pH = p; } }
-      // encroachment runs along the span: over the deck / approach slab, within 1.80 m of the bridge edge, over the road beyond
-      const k = onSlab(p.x) && inDeck(p.z) ? 'over' : onBridge(p.x) && deckGap(p.z) < 1.8 ? 'near' : !onSlab(p.x) && road ? 'road' : null;
+      if (onSlab(p.x)) { const d = deckGap(p.z); if (d < r.h) { r.h = d; r.pH = p; } }
+      // encroachment runs along the span: over the deck / approach slab, closer to the bridge edge than `near`, over the road beyond
+      const k = onSlab(p.x) && inDeck(p.z) ? 'over' : onSlab(p.x) && deckGap(p.z) < near ? 'near' : !onSlab(p.x) && road ? 'road' : null;
       if (cur && cur.k !== k) { r.enc.push(cur); cur = null; }
       if (k) { if (!cur) cur = { k, t0: t, x0: p.x }; cur.t1 = t; cur.x1 = p.x; }
     }
@@ -866,9 +871,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
   function plan22() {
     const top = list('dzTop'), low = list('dzLow'), hT = num('hTop'), hL = num('hLow'), s = num('sag22'), sS = num('sagSac');
     const end = (i, dz, h) => V(HF[i][0], gy(...HF[i]) + h, HF[i][1] + dz);
-    const ph = (dz, h, sag, kind, i) => { const a = end(0, dz, h), b = end(1, dz, h); return { kind, i, dz, h, a, b, sag, c: clearance(a, b, sag) }; };
+    const ph = (dz, h, sag, kind, i) => { const a = end(0, dz, h), b = end(1, dz, h); return { kind, i, dz, h, a, b, sag, c: clearance(a, b, sag, reqH(kind)) }; };
     const acsr = top.map((dz, i) => ph(dz, hT, s, 'ACSR', i)), sac = low.map((dz, i) => ph(dz, hL, sS, 'SAC', i));
-    const enc = p => p.c.over || p.c.h < 1.8;                         // conductor over the bridge or closer than 1.80 m to its edge
+    const enc = p => p.c.over || p.c.h < reqH(p.kind);                // conductor over the bridge or too close to its edge
     const moved = acsr.map((p, i) => enc(p) && low[i] !== undefined ? Object.assign(ph(low[i], hL, s, 'ACSR', i), { from: p, moved: true }) : Object.assign({}, p, { moved: false }));
     return { acsr, sac, moved, enc, hT, hL, low };
   }
@@ -881,7 +886,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     if (x3) slN.push({ h: num('x3h'), dz: num('x3dz'), n: 'เพิ่ม', extra: true });
     const end = (i, sl) => V(HF[i][0], gy(...HF[i]) + sl.h, HF[i][1] + sl.dz), K = 60;
     const Q = slS.map(a => slN.map(b => { const A = end(0, a), Bp = end(1, b), pts = []; let over = 0, h = Infinity;
-      for (let k = 0; k <= K; k++) { const p = spanPt(A, Bp, s, k / K); pts.push(p); if (onSlab(p.x) && inDeck(p.z)) over++; if (onBridge(p.x)) h = Math.min(h, deckGap(p.z)); }
+      for (let k = 0; k <= K; k++) { const p = spanPt(A, Bp, s, k / K); pts.push(p); if (onSlab(p.x) && inDeck(p.z)) over++; if (onSlab(p.x)) h = Math.min(h, deckGap(p.z)); }
       return { A, B: Bp, pts, over, h, clear: over === 0 && h >= 1.8 }; }));
     const perms = n => { const r = []; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) for (let c = 0; c < n; c++) if (a !== b && b !== c && a !== c) r.push([a, b, c]); return r; };
     const pS = perms(slS.length), pN = perms(slN.length);
@@ -899,9 +904,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
         lab: `เฟส ${'ABC'[k]}: ใต้ ${a.n} ${fmt(a.dz)} → เหนือ ${b.n} ${fmt(b.dz)}`, hTxt: b.h === a.h ? f2(a.h) : `${f2(a.h)}/${f2(b.h)}`,
         moved: !(a.n === 'บน' && b.n === 'บน' && a.dz === b.dz) }; });
     // where the N end would have to be for each S slot to clear the bridge edge by 1.80 m (straight line in plan)
-    const need = slS.filter((a, i, arr) => arr.findIndex(b => b.dz === a.dz) === i).map(a => { const zS = HF[0][1] + a.dz, t = (DOH.abut[1] - HF[0][0]) / (HF[1][0] - HF[0][0]);
+    const need = slS.filter((a, i, arr) => arr.findIndex(b => b.dz === a.dz) === i).map(a => { const zS = HF[0][1] + a.dz, t = (DOH.slab[1] - HF[0][0]) / (HF[1][0] - HF[0][0]);
       return { dz: a.dz, dzN: zS + (DOH.rt[1] + 1.8 - zS) / t - HF[1][1] }; });
-    return { ph, sep: best.sep, sepMin, clear: best.sc[0], x3, need, slN };
+    return { ph, sep: best.sep, sepMin, clear: ph.filter(p => !p.c.over && p.c.h >= 1.8).length, x3, need, slN };
   }
 
   // ---------- build the poles and lines for the current mode ----------
@@ -914,26 +919,26 @@ table.ph th { color: var(--muted); font-weight: 600; }
       out.push({ name: `${br} ${ab ? (a < 0 ? 'ตอม่อริมฝั่งใต้' : 'ตอม่อริมฝั่งเหนือ') : 'ตอม่อ ' + fmt(a)}`, br, xs: ab ? [a + sg * 0.4, a + sg * 2.1] : [a - 0.9, a + 0.9], z: ab ? zz[1] : zz[0] }); }
     return out; })();
   let CP = [];
-  function rigEval(x, z, H) {   // vertical mast from ground at (x, z) up to H: nearest conductor and the highest mast that keeps the safe distance
+  function rigEval(x, z, H) {   // vertical mast from ground at (x, z) up to H: the conductor with the least margin (distance − its own safe distance) and the highest mast that keeps every safe distance
     const y0 = gndAt(x) - DOH.deck, top = y0 + H, s22 = num('safe22'), s115 = num('safe115');
-    let best = { d: Infinity }, hMax = Infinity;
+    let best = { d: Infinity, m: Infinity }, hMax = Infinity;
     for (const q of CP) {
       const dh = Math.hypot(q.p.x - x, q.p.z - z), dy = q.p.y > top ? q.p.y - top : q.p.y < y0 ? y0 - q.p.y : 0, d = Math.hypot(dh, dy);
-      if (d < best.d) best = { d, q, at: V(x, Math.min(Math.max(q.p.y, y0), top), z) };
-      const sf = q.kv === 115 ? s115 : s22;
+      const sf = q.kv === 115 ? s115 : s22, m = d - (sf > 0 ? sf : 0);
+      if (m < best.m) best = { d, m, q, at: V(x, Math.min(Math.max(q.p.y, y0), top), z) };
       if (sf > 0 && dh < sf && q.p.y > y0) hMax = Math.min(hMax, q.p.y - Math.sqrt(sf * sf - dh * dh) - y0);
     }
-    return { ...best, y0, hMax, sf: best.q ? (best.q.kv === 115 ? s115 : s22) : NaN };
+    return { ...best, y0, hMax, sf: s22 > 0 && s115 > 0 && best.q ? (best.q.kv === 115 ? s115 : s22) : NaN };   // no verdict until both distances are given
   }
-  function siteEval(st, H) { return st.xs.map(x => rigEval(x, st.z, H)).reduce((a, b) => (b.d < a.d ? Object.assign(b, { hMax: Math.min(a.hMax, b.hMax) }) : Object.assign(a, { hMax: Math.min(a.hMax, b.hMax) }))); }
+  function siteEval(st, H) { return st.xs.map(x => rigEval(x, st.z, H)).reduce((a, b) => (b.m < a.m ? Object.assign(b, { hMax: Math.min(a.hMax, b.hMax) }) : Object.assign(a, { hMax: Math.min(a.hMax, b.hMax) }))); }
   const rigSel = document.getElementById('rigAt');
-  rigSel.innerHTML = '<option value="auto">จุดที่ใกล้สายที่สุด (อัตโนมัติ)</option>' + RIG_SITES.map((st, i) => `<option value="${i}">${st.name}</option>`).join('');
+  rigSel.innerHTML = '<option value="auto">จุดที่เสี่ยงที่สุด (อัตโนมัติ)</option>' + RIG_SITES.map((st, i) => `<option value="${i}">${st.name}</option>`).join('');
   function buildRig() {
     rigG.clear(); S.rig = null;
     CP = CONDS.flatMap(c => { const r = []; for (let k = 0; k <= 240; k++) r.push({ p: spanPt(c.a, c.b, c.sag, k / 240), kv: c.kv, name: c.name }); return r; });
     if (P.mode !== 6) return;
     const H = num('rigH'), all = RIG_SITES.map(st => ({ st, e: siteEval(st, H) }));
-    const pick = rigSel.value === 'auto' ? all.reduce((a, b) => (b.e.d < a.e.d ? b : a)) : all[+rigSel.value];
+    const pick = rigSel.value === 'auto' ? all.reduce((a, b) => (b.e.m < a.e.m ? b : a)) : all[+rigSel.value];
     S.rig = { H, all, pick };
     const { st, e } = pick, x = e.at.x, z = st.z, side = st.br === 'LT.' ? 1 : -1, y0 = e.y0;   // body sits towards the road centre
     const Y = M(0xe0a020), D = M(0x3a3a3a), g = new THREE.Group(); g.position.set(x, y0, z); rigG.add(g);
@@ -978,13 +983,15 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const ends = [[far(-EXT, P115[0][1]), pts[0]], [pts[pts.length - 1], far(EXT, P115[3][1])]];
     for (const [A, Bp] of ends) { A.hv.forEach((p, k) => polesG.add(wire(p, Bp.hv[k], 0.6, lineMat.hv, 0.04))); A.mv.forEach((p, k) => polesG.add(wire(p, Bp.mv[k], 0.5, lineMat.acsr, 0.035))); }
     S.span115 = [];
+    const worstOf = cs => { const by = k => cs.reduce((a, b) => b[k] < a[k] ? b : a), r = by('vRoad'), d = by('vDeck'), h = by('h');
+      return { vRoad: r.vRoad, pRoad: r.pRoad, vDeck: d.vDeck, pDeck: d.pDeck, h: h.h, pH: h.pH, over: cs.some(c => c.over) }; };
     for (let i = 0; i < pts.length - 1; i++) {
       const L = Math.hypot(line115[i + 1][0] - line115[i][0], line115[i + 1][1] - line115[i][1]), s = sagT(L);
       const mH = hvM(i), m22 = mode === 3 && i <= 1 ? lineMat.neu : mode === 7 ? lineMat.ghost : lineMat.acsr;
-      let worst = null, worst22 = null;
-      pts[i].hv.forEach((p, k) => { const q = pts[i + 1].hv[k]; polesG.add(wire(p, q, s, mH, 0.04)); const c = clearance(p, q, s); if (!worst || c.vRoad < worst.vRoad) worst = c; });
-      pts[i].mv.forEach((p, k) => { const q = pts[i + 1].mv[k]; polesG.add(wire(p, q, s * 0.9, m22, 0.035)); const c = clearance(p, q, s * 0.9); if (!worst22 || c.vRoad < worst22.vRoad) worst22 = c; });
-      S.span115.push({ L, s, c: worst, c22: worst22, a: line115[i], b: line115[i + 1] });
+      const c115 = [], c22 = [];
+      pts[i].hv.forEach((p, k) => { const q = pts[i + 1].hv[k]; polesG.add(wire(p, q, s, mH, 0.04)); c115.push(clearance(p, q, s)); });
+      pts[i].mv.forEach((p, k) => { const q = pts[i + 1].mv[k]; polesG.add(wire(p, q, s * 0.9, m22, 0.035)); c22.push(clearance(p, q, s * 0.9)); });
+      S.span115.push({ L, s, c: worstOf(c115), c22: worstOf(c22), a: line115[i], b: line115[i + 1] });
     }
     const cross = S.span115[1];
     if (mode >= 1 && cross.c.pDeck) {
@@ -1059,7 +1066,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
 
   // ---------- step 8: TAC 22 kV on the outer box beams of both new bridges (2326), 2314A transition poles at both ends ----------
   function tacBuild(pl, pts, tag) {
-    const T = { n: Math.min(2, Math.max(1, Math.round(num('tacN')) || 1)), sp: num('tacSp'), sag: num('tacSag'), y: num('tacY'), tr: num('tacTr'), off: num('tacOff'),
+    const T = { n: Math.min(2, Math.max(1, Math.round(num('tacN')) || 1)), sp: Math.max(1, num('tacSp') || 10), sag: num('tacSag'), y: num('tacY'), tr: num('tacTr'), off: num('tacOff'),
       w: num('tacW'), br: num('tacBr'), anc: num('tacAnc') };
     S.tac = T;
     pl.acsr.forEach(p => polesG.add(wire(p.a, p.b, p.sag, lineMat.ghost, 0.035)));
@@ -1119,7 +1126,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   }
 
   // ---------- status panel ----------
-  const ENC_N = { over: 'เหนือพื้นสะพาน/แผ่นพื้นทางเข้า', near: 'ห่างขอบสะพาน < 1.80 ม.', road: 'เหนือถนน' };
+  const ENC_N = { over: 'เหนือพื้นสะพาน/แผ่นพื้นทางเข้า', near: 'ห่างขอบสะพานน้อยกว่าเกณฑ์', road: 'เหนือถนน' };
   const encTxt = c => c.enc.length ? c.enc.map(e => `${ENC_N[e.k]} along ${fmt(Math.min(e.x0, e.x1))} ถึง ${fmt(Math.max(e.x0, e.x1))} (${fmt(Math.abs(e.x1 - e.x0))} ม.)`).join('; ') : 'ไม่ล้ำ';
   function encDraw(p, parent) {   // red overlay on the encroaching part of a conductor + a label at the middle of the longest run
     const runs = p.c.enc, bad = runs.some(e => e.k !== 'road');   // a conductor that encroaches anywhere is red over its whole span
@@ -1181,7 +1188,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const d = windTable(1), live = WIND.on ? windTable(WIND.k) : null;
     return `<div style="font-weight:600;margin-top:4px">ที่แรงลมออกแบบ (${num('qc')} กก./ตร.ม. บนสาย) ลม${windDir() < 0 ? 'จากทิศตะวันออก' : 'จากทิศตะวันตก'}</div>` +
       '<table class="ph"><tr><th>สายช่วงข้ามสะพาน</th><th>มุมแกว่ง</th><th>เหวี่ยงออก (ม.)</th><th>ราบถึงขอบ (นิ่ง)</th><th>ราบถึงขอบ (ลม)</th></tr>' + d.rows.join('') + '</table>' +
-      '<div style="color:var(--muted)">เกณฑ์ราบถึงสะพาน 22 kV 1.80 ม. 115 kV 2.30 ม. (แบบ SA2-015/45017)</div>' +
+      '<div style="color:var(--muted)">เกณฑ์ราบถึงสะพาน 22 kV 1.80 ม. (ตารางนี้ใช้กับ SAC ด้วย ซึ่งเข้มกว่าเกณฑ์ SAC 0.90 ม.) 115 kV 2.30 ม. (แบบ SA2-015/45017)</div>' +
       '<table class="ph"><tr><th>เสา</th><th>โมเมนต์โคนเสา (กก.-ม.)</th><th>กำลังเสา / SF 2.0</th></tr>' +
       d.pm.map(p => `<tr><td>${p.n}</td><td>${Math.round(p.M).toLocaleString()}</td><td>${isNaN(p.cap) ? p.cn : `${p.cap.toLocaleString()} / ${(p.cap / 2).toLocaleString()} ${p.kind === 'hf' ? (p.M <= p.cap / 2 ? '<span class="st-ok">✓</span>' : '<span class="st-warn">เกินถ้าคิดเป็นเสาเดี่ยว*</span>') : ok(p.M <= p.cap / 2, '✓', '✗')}`}</td></tr>`).join('') + '</table>' +
       '<div style="color:var(--muted)">โมเมนต์คิดจากลมบนครึ่งช่วงสายที่ต่อเข้าเสา (ช่วงนอกโมเดลใช้ความยาวถึงขอบโมเดล) และลมบนตัวเสา H-Frame แบ่งครึ่งต่อต้น (*H-Frame 2221 รับแรงด้านข้างร่วมกับเหล็กค้ำ X และสายยึดโยงตามแบบ การเทียบแบบเสาเดี่ยวจึงระวังเกินจริง ต้องคำนวณโครงสร้างตามแบบ) กำลังเสาตามแบบ A8100 SF 2.0 ตามคู่มือข้ามแม่น้ำหรือถนน</div>' +
@@ -1210,7 +1217,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   function phaseTable(arr) {
     return '<table class="ph"><tr><th>เฟส</th><th>สูงจุดยึด</th><th>ราบถึงขอบสะพาน</th><th>ดิ่งเหนือ deck</th><th>6.10</th><th>7.50</th></tr>' +
       arr.map(p => { const v = p.c.over ? p.c.vDeck : p.c.vRoad, k = vOk(v);
-        return `<tr><td>${p.lab || `${p.kind} ${p.i + 1} (${fmt(p.dz)})${p.moved ? ' ย้าย' : ''}`}</td><td>${p.hTxt || f2(p.h)}</td><td>${p.c.over ? '<span class="st-warn">เหนือพื้น</span>' : f2(p.c.h) + ' ' + ok(p.c.h >= 1.8, '✓', '✗')}</td>` +
+        return `<tr><td>${p.lab || `${p.kind} ${p.i + 1} (${fmt(p.dz)})${p.moved ? ' ย้าย' : ''}`}</td><td>${p.hTxt || f2(p.h)}</td><td>${p.c.over ? '<span class="st-warn">เหนือพื้น</span>' : f2(p.c.h) + ' ' + ok(p.c.h >= reqH(p.kind), '✓', '✗')}</td>` +
           `<td>${p.c.over ? f2(p.c.vDeck) : isFinite(p.c.vRoad) ? '(ถนน) ' + f2(p.c.vRoad) : '-'}</td><td>${isFinite(v) ? ok(k.a, '✓', '✗') : '-'}</td><td>${isFinite(v) ? ok(k.b, '✓', '✗') : '-'}</td></tr>` +
           `<tr><td colspan="6" style="text-align:left;font-size:12px;color:${p.c.enc.some(e => e.k !== 'road') ? 'var(--bad)' : 'var(--muted)'}">ช่วงล้ำ: ${encTxt(p.c)}</td></tr>`; }).join('') + '</table>' +
       '<div style="color:var(--muted);font-size:12px">along วัดจากกึ่งกลางสะพาน (+ เหนือ) สะพาน −70.0 ถึง +70.3 แผ่นพื้นทางเข้าถึง −80.1/+80.5 ระยะทางราบไม่รวมสายแกว่งเพราะลม</div>';
@@ -1219,16 +1226,15 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const el = document.getElementById('status'), pl = S.pl, cross = S.span115[1];
     const eN = edgeW(P115[2][0]), dN = -P115[2][1] - eN;
     const lowTxt = d => d >= P.low ? `อยู่นอก L.O.W. (${fmt(P.low)} ม., ค่าสมมติ)` : `<span class="st-bad">อยู่ใน L.O.W. (${fmt(P.low)} ม., ค่าสมมติ)</span>`;
-    const rowTxt = o => Math.abs(o) <= P.ROW / 2 ? 'อยู่ในเขตทาง' : '<span class="st-warn">อยู่นอกเขตทาง</span>';
     const v115 = num('v115');
     const S1in = onSlab(P115[1][0]) && -P115[1][1] - POLE_W.p22[1] / 2 <= -DOH.lt[0];
     const hfEdge = HFP().map(poles => Math.min(...poles.map(([px, o]) => -o - POLE_W.p16[1] / 2 - edgeE(px))));   // pole face, not centre
     if (P.mode === 6 && S.rig) {
       const { H, all, pick } = S.rig, e = pick.e, sf = e.sf, hm = v => isFinite(v) ? f2(Math.max(v, 0)) : '-';
       el.innerHTML = `<div class="big ${sf > 0 ? (e.d >= sf ? 'st-ok' : 'st-bad') : 'st-warn'}">เครื่องเจาะสูง ${fmt(H)} ม. ที่ ${pick.st.name}</div>` +
-        `<div>ระยะจากเสาเจาะถึงสายใกล้สุด (${e.q ? e.q.name : '-'}) ${f2(e.d)} ม. ${sf > 0 ? `เกณฑ์ ${f2(sf)} ม. ${ok(e.d >= sf)} ความสูงเครื่องที่ยอมได้ ${hm(e.hMax)} ม.` : '<span class="st-warn">ยังไม่ได้กรอกระยะปลอดภัย</span>'}</div>` +
-        `<div style="color:var(--muted);font-size:13px">ตั้งบนดินระดับ ${f2(e.y0 + DOH.deck)} ม. (รูปตัดตามยาว) ใช้สายตามสภาพปัจจุบันก่อนย้าย</div>` +
-        '<table class="ph"><tr><th>ตำแหน่ง (เข็มต้นนอกสุด)</th><th>สายใกล้สุด</th><th>ระยะ</th><th>สูงได้ไม่เกิน</th></tr>' +
+        `<div>ระยะจากเสาเจาะถึงสายที่คุม (เหลือระยะเทียบเกณฑ์น้อยสุด: ${e.q ? e.q.name : '-'}) ${f2(e.d)} ม. ${sf > 0 ? `เกณฑ์ ${f2(sf)} ม. ${ok(e.d >= sf)} ความสูงเครื่องที่ยอมได้ ${hm(e.hMax)} ม.` : '<span class="st-warn">ยังไม่ได้กรอกระยะปลอดภัย</span>'}</div>` +
+        `<div style="color:var(--muted);font-size:13px">ตั้งบนดินระดับ ${f2(e.y0 + DOH.deck)} ม. (รูปตัดตามยาว) ใช้สายตามสภาพปัจจุบันก่อนย้าย (ไม่ใช้ค่าขยับแนวเสา)</div>` +
+        '<table class="ph"><tr><th>ตำแหน่ง (เข็มต้นนอกสุด)</th><th>สายที่คุม</th><th>ระยะ</th><th>สูงได้ไม่เกิน</th></tr>' +
         all.map(({ st, e }) => `<tr><td>${st.name}</td><td>${e.q ? e.q.name : '-'}</td><td>${e.sf > 0 ? `<span class="${e.d >= e.sf ? 'st-ok' : 'st-bad'}">${f2(e.d)}</span>` : f2(e.d)}</td><td>${hm(e.hMax)}</td></tr>`).join('') + '</table>' +
         `<div style="color:var(--warn)">ต้องตรวจ: รุ่นและความสูงเครื่องที่ผู้รับจ้างใช้, ตำแหน่งตั้งเครื่องและทิศหมุนตัวเครื่อง, การยก kelly/ปลอกเหล็ก, ระยะปลอดภัยตามกฎหมาย และแผนดับไฟหรือหุ้มฉนวนสาย</div>`;
       return;
@@ -1251,13 +1257,13 @@ table.ph th { color: var(--muted); font-weight: 600; }
       el.innerHTML = `<div class="big ${okH && okV ? 'st-ok' : 'st-warn'}">แผนงาน 22 kV: ใช้ H-Frame เดิม</div>` +
         `<div>เอาวงจร 120 SAC ออก ย้าย ACSR ที่ล้ำแนวสะพาน ${n} เฟส ลงลูกถ้วยวงจรล่าง (ตำแหน่ง SAC เดิม) สูง ${f2(pl.hL)} ม. ตำแหน่งทางราบ ${pl.low.map(fmt).join(' / ')} ม. (ค่าสมมติ)</div>` + phaseTable(mv) +
         `<div>ระยะทางราบถึงขอบสะพาน เกณฑ์ 1.80 ม. ${ok(okH)}${still ? ` (ยังมี ${still} เฟสอยู่เหนือพื้นสะพาน ต้องใช้เกณฑ์แนวดิ่งและได้รับอนุญาต ทล.)` : ''}</div>` +
-        `<div>ระยะดิ่งเหนือพื้นสะพาน/ผิวทาง เกณฑ์ 7.50 ม. ${ok(okV)}</div>` +
+        `<div>ระยะดิ่งเหนือพื้นสะพาน/ผิวทาง เกณฑ์ 7.50 ม. ${ok(okV)} <span style="color:var(--muted)">(รายการคำนวณใน calc/ ได้ 6.38 ม. เพราะย้ายครบ 3 เฟสและใช้ระดับดินสมมติ 99.27 ม. ทั้งสองฝั่ง)</span></div>` +
         `<div style="color:var(--warn)">ยังต้องตรวจ: อุปกรณ์จับปลายสาย/แคล้มป์ตำแหน่ง SAC เดิมใช้กับ ACSR ได้หรือไม่ แรงดึงและระยะหย่อนจริงช่วง ${fmt(L22)} ม. ระยะห่างระหว่างเฟสเมื่อย้ายลง</div>` +
         `<div style="color:var(--muted);font-size:13px">ถ้าลูกถ้วยวงจรล่างอยู่ตำแหน่งทางราบเดียวกับวงจรบน การย้ายลงไม่ได้เพิ่มระยะทางราบ ให้กรอกตำแหน่งจริงจากการสำรวจ</div>`;
     } else if (P.mode === 7 && S.tac) {
       const T = S.tac, sd = T.sides, okSp = sd.every(r => r.sp <= 10 + 1e-9), okLow = sd.every(r => r.low + 100 >= DOH.soffit - 1e-9), okLd = sd.every(r => r.load <= T.anc);
       const pol = sd.flatMap(r => r.poles.map(p => ({ ...p, s: r.s }))), badP = pol.filter(p => p.slab || p.d < 0 || !p.row), lowP = pol.filter(p => p.d >= 0 && p.d < P.low);
-      el.innerHTML = `<div class="big ${okSp && okLow && okLd && !badP.length ? 'st-warn' : 'st-bad'}">TAC เกาะสะพาน: ตามแบบ 2326 ${okSp && okLow && okLd ? 'ได้' : 'ไม่ผ่านบางข้อ'} · รอ ทล. อนุญาต</div>` +
+      el.innerHTML = `<div class="big ${okSp && okLow && okLd && !badP.length ? 'st-warn' : 'st-bad'}">TAC เกาะสะพาน: ตามแบบ 2326 ${okSp && okLow && okLd ? 'สายและจุดยึดได้' : 'ไม่ผ่านบางข้อ'}${badP.length ? ` · ตำแหน่งเสาใช้ไม่ได้ ${badP.length} จาก ${pol.length} ต้น` : ''} · รอ ทล. อนุญาต</div>` +
         '<table class="ph"><tr><th>ฝั่ง</th><th>วงจร</th><th>จุดยึด</th><th>ระยะ</th><th>ต่ำสุด</th><th>เหนือ H.W.L.</th><th>แรงต่อจุด</th><th>น้ำหนักเพิ่ม</th></tr>' +
         sd.map(r => `<tr><td>${r.s}</td><td>${r.n} ${ok(r.n <= 2)}</td><td>${r.nSeg + 1} (+2 ปลาย)</td><td>${f2(r.sp)} ม. ${ok(r.sp <= 10 + 1e-9)}</td>` +
           `<td>${f2(r.low + 100)} ${ok(r.low + 100 >= DOH.soffit - 1e-9)}</td><td>${f2(r.low + 100 - DOH.hwl)} ม.</td><td>${fmt(r.load)} กก. ${ok(r.load <= T.anc)}</td><td>${fmt(r.kgm)} กก./ม. (${fmt(r.tot)} กก.)</td></tr>`).join('') + '</table>' +
@@ -1287,21 +1293,21 @@ table.ph th { color: var(--muted); font-weight: 600; }
         `<div>เหนือสะพานเหลือเฉพาะวงจรบน ACSR ${n ? `<span class="st-bad">ยังล้ำแนวสะพาน ${n} เฟส</span>` : '<span class="st-ok">ไม่ล้ำ</span>'}</div>` + phaseTable(pl.acsr) +
         `<div style="color:var(--warn)">ต้องตรวจ: วงจรล่างสองฝั่งสะพานจะไม่ต่อถึงกัน ต้องยืนยันการจ่ายไฟ/โหลดของวงจรนี้แต่ละฝั่ง, H-Frame รับแรงดึงวงจรล่างด้านเดียว (กำลังโครงสร้างและสายยึดโยง), ชุด DE ของ 2221 เดิมใช้ต่อได้หรือไม่ ความสูงและตำแหน่งวงจรล่างเป็นค่าสมมติ</div>`;
     } else {
-      const m = [num('mvA'), num('mvO')], e = m[0] < 0 ? edgeW(m[0]) : edgeW(m[0]), d = m[1] - e, inSlab = onSlab(m[0]) && m[1] - POLE_W.p22[1] / 2 <= -DOH.lt[0];
+      const m = [num('mvA'), num('mvO')], e = m[0] < 0 ? edgeW(m[0]) : edgeW(m[0]), d = m[1] - e, face = POLE_W.p22[1] / 2, inRow = Math.abs(m[1]) + face <= P.ROW / 2, inSlab = onSlab(m[0]) && m[1] - POLE_W.p22[1] / 2 <= -DOH.lt[0];
       const sp = S.span115, c = sp[1].c, Lmax = Math.max(sp[0].L, sp[1].L);
       const ang = (() => { const a = sp[0].a, b = sp[0].b, q = sp[1].b, u = [b[0] - a[0], b[1] - a[1]], w = [q[0] - b[0], q[1] - b[1]];
         return Math.abs(Math.atan2(u[0] * w[1] - u[1] * w[0], u[0] * w[0] + u[1] * w[1])) * 180 / Math.PI; })();
-      el.innerHTML = `<div class="big ${!inSlab && d >= P.low && c.vDeck >= num('v115') ? 'st-ok' : 'st-warn'}">ทางเลือก: ย้ายเสา 115 kV ฝั่งใต้ (ค่าสมมติ)</div>` +
-        `<div>ตำแหน่งใหม่ along ${fmt(m[0])} offset ${fmt(m[1])} ${inSlab ? '<span class="st-bad">ยังอยู่ในแผ่นพื้นทางเข้า</span>' : 'พ้นแผ่นพื้นทางเข้า'} ห่างขอบถนน ${fmt(d)} ม. ${lowTxt(d - POLE_W.p22[1] / 2)} ${rowTxt(m[1])}</div>` +
+      el.innerHTML = `<div class="big ${!inSlab && inRow && d - face >= P.low && c.vDeck >= num('v115') && vOk(sp[1].c22.vDeck).b ? 'st-ok' : 'st-warn'}">ทางเลือก: ย้ายเสา 115 kV ฝั่งใต้ (ค่าสมมติ)</div>` +
+        `<div>ตำแหน่งใหม่ along ${fmt(m[0])} offset ${fmt(m[1])} ${inSlab ? '<span class="st-bad">ยังอยู่ในแผ่นพื้นทางเข้า</span>' : 'พ้นแผ่นพื้นทางเข้า'} ห่างขอบถนน ${fmt(d)} ม. ${lowTxt(d - POLE_W.p22[1] / 2)} ${inRow ? 'อยู่ในเขตทาง' : '<span class="st-bad">อยู่นอกเขตทาง</span>'}</div>` +
         `<div>ช่วงใหม่: ต้นถัดไป ${fmt(sp[0].L)} ม. ช่วงข้าม ${fmt(sp[1].L)} ม. ${Lmax > 200 ? '<span class="st-bad">เกินช่วงยาว LS 200 ม.</span>' : Lmax > 80 ? '<span class="st-warn">เกินช่วงทางตรง SS/SD 80 ม. ต้องเป็นโครงสร้างช่วงยาว LS (≤ 200 ม.)</span>' : ''} มุมเบี่ยงที่เสาใหม่ ${fmt(ang)}° ${ang > 2 ? '(เกิน 2° ต้องใช้แบบทางโค้ง/หัวมุม)' : ''}</div>` +
-        `<div>115 kV ต่ำสุดเหนือ deck LT. ${fmt(c.vDeck)} ม. (หย่อน ${fmt(sp[1].s)} ม.) เกณฑ์ ${fmt(num('v115'))} ม. (115 kV ตาราง 6-2) ${ok(c.vDeck >= num('v115'))} 22 kV ใต้ 115 kV ${fmt(sp[1].c22.vDeck)} ม. 7.50 ${ok(vOk(sp[1].c22.vDeck).b)}</div>` +
+        `<div>115 kV ต่ำสุดเหนือ deck LT. ${f2(c.vDeck)} ม. (หย่อน ${fmt(sp[1].s)} ม.) เกณฑ์ ${f2(num('v115'))} ม. (115 kV ตาราง 6-2) ${ok(c.vDeck >= num('v115'))} 22 kV ใต้ 115 kV ${fmt(sp[1].c22.vDeck)} ม. 7.50 ${ok(vOk(sp[1].c22.vDeck).b)}</div>` +
         `<div style="color:var(--warn)">เสาฝั่งเหนือยังห่างขอบถนน ${fmt(dN)} ม. กฟข. เป็นผู้ออกแบบ 115 kV ตำแหน่งนี้ใช้เพื่อประกอบการหารือเท่านั้น</div>`;
     }
     // sag table (115 kV)
     const T = num('tA'), U = num('cu') * 1e3, pc = v => isNaN(v) ? '-' : (100 * v / U).toFixed(1) + '%';
-    document.getElementById('res').innerHTML = `<tr><th>ช่วง 115 kV</th><th>หย่อน 25 °C</th><th>${T} °C</th><th>ต่ำสุด+ลม</th></tr>` +
-      S.span115.map(s => { const H = H25(s.L), t1 = tensionAt(s.L, num('tmin'), true, H);
-        return `<tr><td>${fmt(s.a[0])} → ${fmt(s.b[0])} (${fmt(s.L)} ม.)</td><td>${f2(sagAt(s.L, 25))}</td><td>${f2(sagAt(s.L, T))}</td><td>${pc(t1)} ${t1 <= 0.40 * U + 1e-9 ? '<span class="st-ok">ผ่าน</span>' : '<span class="st-bad">เกิน</span>'}</td></tr>`; }).join('');
+    document.getElementById('res').innerHTML = `<tr><th>ช่วง 115 kV</th><th>หย่อน 25 °C</th><th>${T} °C</th><th>ต่ำสุด+ลม ≤ 40%</th><th>เฉลี่ย ≤ 20%</th></tr>` +
+      S.span115.map(s => { const H = H25(s.L), t1 = tensionAt(s.L, num('tmin'), true, H), t2 = tensionAt(s.L, num('tavg'), false, H), lim = (t, k) => `<td>${pc(t)} ${t <= k * U * 1.0001 ? '<span class="st-ok">ผ่าน</span>' : '<span class="st-bad">เกิน</span>'}</td>`;
+        return `<tr><td>${fmt(s.a[0])} → ${fmt(s.b[0])} (${fmt(s.L)} ม.)</td><td>${f2(sagAt(s.L, 25))}</td><td>${f2(sagAt(s.L, T))}</td>${lim(t1, 0.40)}${lim(t2, 0.20)}</tr>`; }).join('');
   }
 
   // ---------- PEA GIS overlay (read 14 Nov 2026): x along road from km 6+085, z across (+RT), m; height m ----------
@@ -1343,12 +1349,13 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const poleCutMat = new THREE.MeshLambertMaterial({ color: 0xd7262d, transparent: true, opacity: 0.45, depthWrite: false });   // pole to be relocated: translucent red
   const RCOL = { bad: new THREE.Color(0xc0262d), warn: new THREE.Color(0xe5934d), ok: new THREE.Color(0x1f9a55), none: new THREE.Color(0x8a8f8c) };
   // bad = in the road works (design edge); warn = outside it but closer to the CL than the DOH's 14.50 m (P.clr): both have to move
-  const rCls = p => p.edge == null ? 'none' : Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) < P.clr ? 'warn' : 'ok';
+  const rCls = p => p.edge != null && Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) < P.clr ? 'warn' : p.edge == null ? 'none' : 'ok';
   // ผลเทียบ PEA GIS (assets/gis_match.js จาก tools/gis_match.py): ตรงกัน / น่าจะต้นเดียวกัน / ไม่พบแต่สาย GIS ผ่าน ≤ 2 ม. / ไม่พบ
   const GM = window.GISM || null, GLN = 2.0;
   // pole voltage from the PEA GIS match: matched GIS pole, else the GIS line passing ≤ GLN m; otherwise unknown (0)
   // inferred (p.vx, set in buildRoute) when GIS gives neither: the second leg of a structure whose other pole (≤ 6 m) matched a GIS pole, else the GIS line ≤ 10 m (ตีความ)
   const vOf = p => !p.gm ? 0 : p.gm[0] < 2 ? p.gm[2] : p.gm[4] <= GLN ? p.gm[5] : (p.vx || 0);
+  const vSrc = p => !p.gm ? '' : p.gm[0] < 2 ? 'เสา GIS ที่จับคู่ได้' : p.gm[4] <= GLN ? `สาย GIS ผ่าน ≤ ${GLN} ม.` : p.vx ? 'ตีความ ต้องยืนยัน' : '';
   let routeShow115 = null;
   // PEA GIS switching/protection devices; subtype names from the PEA MapServer layer info (DS_Switch, DS_PointMiscellaneousEservice)
   const devGrp = d => d.kind === 'SW' ? ({ 1: 'AB', 2: 'FU', 3: 'DS', 4: 'LBS', 5: 'LBS' }[d.st] || 'SW') : d.kind === 'LA' ? (d.st === 1 ? 'LAM' : 'LAL') : d.kind;
@@ -1398,11 +1405,11 @@ table.ph th { color: var(--muted); font-weight: 600; }
       if (dl) return dl.save({ filename: fn, data: csv }).catch(e => { if (e?.code !== 'declined') alert('บันทึก CSV ไม่ได้: ' + (e?.message || e?.code)); });
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fn; a.click(); }); };
   // list of poles to move, filtered by the voltage chosen in "แสดงเสา" (v: 1/2/3 = 115 kV/22 kV/LV, -1 = unknown, 0 = all)
-  const poleRows = v => [['ลำดับ', 'เสา ทล.', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ห่างขอบงานทาง (ม.; ลบ = อยู่ในแนว)', 'ผลตรวจ', 'แรงดัน (PEA GIS)', 'ผลเทียบ GIS', 'ระยะถึงเสา GIS ใกล้สุด (ม.)', 'ความสูงเสา GIS (ม.)'],
+  const poleRows = v => [['ลำดับ', 'เสา ทล.', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ห่างขอบงานทาง (ม.; ลบ = อยู่ในแนว)', 'ผลตรวจ', 'แรงดัน', 'ที่มาแรงดัน', 'ผลเทียบ GIS', 'ระยะถึงเสา GIS ใกล้สุด (ม.)', 'ความสูงเสา GIS (ม.)'],
     ...routeBad.map(i => routePts[i]).filter(p => !v || vOf(p) === Math.max(v, 0)).map((p, k) => [k + 1, 'P' + p.i,
       `${staTxt(p.sta)}`, p.off >= 0 ? 'RT.' : 'LT.', Math.abs(p.off).toFixed(2),
       p.edge == null ? '' : (Math.abs(p.off) - p.edge).toFixed(2), rCls(p) === 'bad' ? 'อยู่ในแนวงานทาง' : `ห่าง CL < ${f2(P.clr)} ม. (เกณฑ์ ทล.)`,
-      GVN[vOf(p)] || 'ไม่ทราบ', GNM[gCls(p)], p.gm ? p.gm[1].toFixed(1) : '', p.gm && p.gm[0] < 2 ? p.gm[3] : ''])];
+      GVN[vOf(p)] || 'ไม่ทราบ', vSrc(p), GNM[gCls(p)], p.gm ? p.gm[1].toFixed(1) : '', p.gm && p.gm[0] < 2 ? p.gm[3] : ''])];
   const rCol = p => document.getElementById('routeCm').value === 'gis' ? GCOL[gCls(p)] : RCOL[rCls(p)];
   function buildRoute() {
     routeG.clear(); if (!RTE) return;
@@ -1501,8 +1508,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
     routePts.forEach((p, i) => { qt.setFromAxisAngle(up, p.ry); m4.compose(V(p.x, p.y, p.z), qt, one);
       // a pole PEA GIS says is 115 kV is drawn at its GIS height above ground (height − 2.0 m embedment; 20 m when GIS gives none = ค่าสมมติ)
       const ph = vOf(p) === 1 ? (p.gm && p.gm[0] < 2 && p.gm[3] ? p.gm[3] - 2 : 20) : H;
-      iShaft.setMatrixAt(i, ph > H ? new THREE.Matrix4().compose(V(p.x, p.y, p.z), qt, V(1, ph / H, 1)) : m4); iArm.setMatrixAt(i, m4); iCol.setMatrixAt(i, m4); iCol.setColorAt(i, rCol(p));
-      [-0.95, 0, 0.95].forEach((d, k) => { const o = V(p.x - Math.sin(p.ry) * 0 + Math.sin(p.ry) * d * 0, p.y, p.z); const off = V(0, 0, d).applyQuaternion(qt); m4.compose(o.add(off), qt, one); iIns.setMatrixAt(i * 3 + k, m4); }); });
+      iShaft.setMatrixAt(i, ph > H ? new THREE.Matrix4().compose(V(p.x, p.y, p.z), qt, V(1, ph / H, 1)) : m4); const up115 = Math.max(0, ph - H); iArm.setMatrixAt(i, new THREE.Matrix4().compose(V(p.x, p.y + up115, p.z), qt, one)); iCol.setMatrixAt(i, m4); iCol.setColorAt(i, rCol(p));
+      [-0.95, 0, 0.95].forEach((d, k) => { const o = V(p.x, p.y + up115, p.z); const off = V(0, 0, d).applyQuaternion(qt); m4.compose(o.add(off), qt, one); iIns.setMatrixAt(i * 3 + k, m4); }); });
     // poles in the road works or within L.O.W. of its edge (classes "bad" / "warn" = to be relocated): drawn again in translucent red; their normal instances are collapsed (scale 0)
     routeBad = routePts.map((p, i) => rCls(p) === 'bad' || rCls(p) === 'warn' ? i : -1).filter(i => i >= 0);
     const zero = new THREE.Matrix4().makeScale(0, 0, 0), nb = routeBad.length;
@@ -1518,6 +1525,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       [rShaft, rArm, rIns].forEach((im, t) => { const k = t === 2 ? 3 : 1; im.instanceMatrix.array.set(rSave[t]);
         if (v) rV.forEach((pv, j) => { if (pv !== Math.max(v, 0)) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
         im.instanceMatrix.needsUpdate = true; });
+      routeG.getObjectByName('dots')?.geometry.setIndex(v ? routeBad.filter((i, j) => rV[j] === Math.max(v, 0)) : null);   // far view: same filter
       document.getElementById('route115Go').innerHTML = `<option value="">ไปที่เสา${v > 0 ? ' ' + GVN[v] : v < 0 ? ' (ไม่ทราบแรงดัน)' : ''}ที่ต้องย้าย ...</option>` + routeBad.filter((i, j) => !v || rV[j] === Math.max(v, 0)).map(i => { const p = routePts[i];
         return `<option value="${i}">P${p.i} กม.${staTxt(p.sta)} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : `ห่าง CL < ${f2(P.clr)} ม.`}</option>`; }).join(''); };
     routeShow115(+document.getElementById('route115').value);
@@ -1538,8 +1546,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       if (red.length) { const all = new Float32Array(red.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of red) { all.set(a, o); o += a.length; }
         const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(all, 3)); rg.computeVertexNormals(); routeG.add(new THREE.Mesh(rg, poleCutMat)); routeG.userData.redSpans = red.length / 3; } }
     // PEA GIS line routes (tools/gis_lines.py): one line per GIS conductor feature, spans between its vertices (= poles).
-    // Attachment height 115 kV 18 m / 22 kV 10.2 m / LV 7 m and sag are ค่าสมมติ. A span is to be taken down when either end is within
-    // the road works + L.O.W. (shoulder edge + 1:2 slope + L.O.W., from the design section) or within 3 m of a pole drawn red.
+    // Attachment height 115 kV 18 m / 22 kV 10.2 m / LV 7 m and sag are ค่าสมมติ. A span is to be taken down when either of its poles has to move.
     // nearest surveyed pole (for snapping GIS vertices / devices onto the drawn poles) and 22 kV GIS segments near a point (device orientation)
     const poleGrid = new Map(); routePts.forEach(p => { const k = Math.floor(p.x / 10) + ',' + Math.floor(p.z / 10); (poleGrid.get(k) || poleGrid.set(k, []).get(k)).push(p); });
     const snapPole = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
@@ -1617,7 +1624,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     // dots for the far view
     { const pp = [], cc = []; routePts.forEach(p => { pp.push(p.x, p.y + H + 0.8, p.z); cc.push(...rCol(p).toArray()); });
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
-      const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 6, sizeAttenuation: false, vertexColors: true })); pts.userData.farOnly = 1500; routeG.add(pts); }
+      const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 6, sizeAttenuation: false, vertexColors: true })); pts.userData.farOnly = 1500; pts.name = 'dots'; routeG.add(pts); routeShow115(+document.getElementById('route115').value); }
     // PEA GIS poles the DOH survey has no match for: square poles at GIS height (8/9/12/22 m), colour by voltage
     if (GM) { const gx = new THREE.Group(); gx.name = 'gisx'; gx.visible = document.getElementById('routeGisx').checked; routeG.add(gx);
       for (const v of [1, 2, 3]) { const L = GM.x.filter(q => q[2] === v); if (!L.length) continue;
@@ -1813,7 +1820,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     [['115 kV ใต้ ต้นถัดไป', P115[0]], ['115 kV ใต้', P115[1]], ['115 kV เหนือ', P115[2]], ['115 kV เหนือ ต้นถัดไป', P115[3]], ['H-Frame ใต้', HF[0]], ['H-Frame เหนือ', HF[1]]].map(([n, [x, z]]) => `${n} ${demS(x, z).toFixed(1)}`).join(', ') + ' ม. (EGM2008, เรียบ 3×3) แนวถนนปาด DEM ลงต่ำกว่าผิวทาง 0.35 ม. แล้วลาดขึ้น 1:2 จากขอบทาง (ค่าสมมติ) © DLR/Airbus, Copernicus';
 
   function rebuild() {
-    applyShift();
+    P.mode === 6 ? applyShift(0, 0) : applyShift();   // the rig works before any line is moved: always the existing pole positions
     buildTerrain(); buildOld(); buildNew(); buildROW(); buildPoles(); REC = false; buildRig(); buildGIS(); fillPoleSel();
     if (WIND.on) WIRES.forEach(applySwing); document.getElementById('wOut').innerHTML = windReport();
     oldG.visible = P.mode === 0; newG.visible = P.mode >= 1;
@@ -1941,6 +1948,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       it('ตรวจกำลังโครงสร้างและสายยึดโยง H-Frame รับแรงดึงด้านเดียว', '—', 2, 'ชุด', 'de:guy');
     } else if (P.mode === 3) {
       const sp = S.span115;
+      sec('ไม่รวมงาน 22 kV ฝั่ง RT. ที่แสดงในภาพ (ดู BOQ ขั้นที่ 3)');
       sec('งานรื้อถอน');
       it('รื้อถอนโครงสร้าง 115/22 kV เดิมฝั่งใต้ (หัวสะพาน)', '—', 1, 'ชุด', 'rm:t');
       it('รื้อสาย 115 kV เดิม 2 ช่วงข้างเสาที่ย้าย (3 เฟส × สายคู่)', '3-400A', m((Math.hypot(P115[1][0] - P115[0][0], P115[1][1] - P115[0][1]) + L115) * 6), 'ม.', 'rm:c115');

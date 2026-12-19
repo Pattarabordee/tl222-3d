@@ -312,7 +312,7 @@ svg#lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-even
   function showClr() {
     const el = document.getElementById('clr'); if (!el || !CLR) return;
     const lim = { pg: +document.getElementById('cPG').value, pp: +document.getElementById('cPP').value }, f = d => isFinite(d) ? (d * 1000).toFixed(0) + ' มม.' : `> ${REACH * 1000} มม.`;
-    const row = (k, t) => { const d = CLR[k].d, ok = !(d < lim[k]); return `<li>${t}: <b style="color:${ok ? 'var(--fg)' : '#c0262d'}">${f(d)}</b> ${ok ? '✓ ผ่าน' : '✗ น้อยกว่าเกณฑ์'}</li>`; };
+    const row = (k, t) => { const d = CLR[k].d, unk = !(lim[k] > 0) || (!isFinite(d) && lim[k] > REACH), ok = d >= lim[k]; return `<li>${t}: <b style="color:${ok || unk ? 'var(--fg)' : '#c0262d'}">${f(d)}</b> ${!(lim[k] > 0) ? 'ยังไม่ได้กรอกเกณฑ์' : unk ? 'ข้อมูลไม่พอ (วัดได้ไม่เกิน ' + REACH * 1000 + ' มม.)' : ok ? '✓ ผ่าน' : '✗ น้อยกว่าเกณฑ์'}</li>`; };
     el.querySelector('ul').innerHTML = row('pg', 'ส่วนมีไฟ ถึง คอน/เสา/สลักเกลียว (เฟส–ดิน)') + row('pp', 'ระหว่างเฟส');
     clrG.clear();
     for (const [k, col] of [['pg', 0xc0262d], ['pp', 0xe07b00]]) { const r = CLR[k]; if (!isFinite(r.d)) continue;

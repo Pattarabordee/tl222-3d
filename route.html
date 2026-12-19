@@ -165,7 +165,7 @@ tr.click:hover { background: color-mix(in srgb, var(--accent) 10%, transparent);
 
   // ---------- classification ----------
   let MG = 14.5, RT = 0;   // MG = ระยะห่าง CL ที่ ทล. ต้องการ (P.clr ใน index.html)
-  const cls = p => p.edge == null ? 'none' : Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) < MG ? 'warn' : 'ok';
+  const cls = p => p.edge != null && Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) < MG ? 'warn' : p.edge == null ? 'none' : 'ok';
   const outRow = p => p.row != null && Math.abs(p.off) > p.row + RT;
   const COL = () => ({ bad: css('--bad'), warn: css('--warn'), ok: css('--ok'), none: '#8a8f8c' });
   // ผลเทียบ PEA GIS: ตรงกัน / น่าจะต้นเดียวกัน / ไม่พบแต่มีสาย GIS ผ่าน ≤ 2 ม. / ไม่พบ
@@ -259,7 +259,7 @@ tr.click:hover { background: color-mix(in srgb, var(--accent) 10%, transparent);
   function zoomAt(px, py, k) { const x = wx(px), y = wy(py); V.s = Math.max(0.005, Math.min(40, V.s * k)); V.cx = x - (px - W / 2) / V.s; V.cy = y + (py - H / 2) / V.s; draw(); }
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   function pick(px, py) { let best = null, bd = 12; for (const p of poles) { const d = Math.hypot(sx(p.x) - px, sy(p.y) - py); if (d < bd) { bd = d; best = p; } } return best; }
-  const CN = { bad: 'อยู่ในแนวงานทาง', warn: 'ห่าง CL น้อยกว่าเกณฑ์ ทล.', ok: 'พ้นแนวงานทาง', none: 'ไม่มีแบบตรงนั้น' };
+  const CN = { bad: 'อยู่ในแนวงานทาง', get warn() { return `ห่าง CL < ${MG.toFixed(2)} ม. (${MG === 14.5 ? 'เกณฑ์ ทล.' : 'ค่าที่ผู้ใช้ปรับ ไม่ใช่เกณฑ์ ทล.'})`; }, ok: 'พ้นแนวงานทาง', none: 'ไม่มีแบบตรงนั้น' };
   const desc = p => `<b>P${p.i}</b> กม.${fmtSta(p.sta)} ${p.off >= 0 ? 'RT.' : 'LT.'}<br>ห่าง CL ${f2(Math.abs(p.off))} ม. · ขอบงานทาง ${f2(p.edge)} ม. · R.O.W. ${f2(p.row)} ม.<br>${CN[cls(p)]}${outRow(p) ? ' · นอก R.O.W.' : ''}${p.gm ? '<br>' + gdesc(p) : ''}`;
   function hover(px, py) { const p = pick(px, py); if (!p) { tip.style.display = 'none'; return; } tip.innerHTML = desc(p); tip.style.display = 'block';
     tip.style.left = Math.min(px + 14, W - 300) + 'px'; tip.style.top = Math.max(py - 10, 50) + 'px'; }
@@ -311,9 +311,9 @@ tr.click:hover { background: color-mix(in srgb, var(--accent) 10%, transparent);
       if (dl) return dl.save({ filename: fn, data: csv }).catch(e => { if (e?.code !== 'declined') alert('บันทึก CSV ไม่ได้: ' + (e?.message || e?.code)); });
       const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), aa = document.createElement('a'); aa.href = u; aa.download = fn; aa.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }); };
   document.getElementById('bCsv').onclick = () => {
-    const rows = [['เสา', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ขอบงานทาง (ม.)', 'R.O.W. (ม.)', 'ผล', 'นอก R.O.W.', 'E', 'N', 'lat', 'lon', 'PEA GIS', 'ห่างเสา GIS (ม.)', 'แรงดัน GIS', 'ความสูง GIS (ม.)', 'ห่างสาย GIS (ม.)']];
+    const rows = [['เสา', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ขอบงานทาง (ม.)', 'R.O.W. (ม.)', 'ผล', 'นอก R.O.W.', 'E', 'N', 'lat', 'lon', 'PEA GIS', 'ห่างเสา GIS (ม.)', 'แรงดัน GIS', 'ความสูง GIS (ม.)', 'ห่างสาย GIS (ม.)', 'เกณฑ์ CL ที่ใช้ (ม.)', 'ระยะยอมเกิน R.O.W. (ม.)']];
     for (const p of poles) { const [la, lo] = inv(p.x, p.y), m = p.gm; rows.push(['P' + p.i, fmtSta(p.sta), p.off >= 0 ? 'RT' : 'LT', Math.abs(p.off).toFixed(2), f2(p.edge), f2(p.row), CN[cls(p)], outRow(p) ? 'ใช่' : '', (p.x + R.E0).toFixed(1), (p.y + R.N0).toFixed(1), la.toFixed(6), lo.toFixed(6),
-      m ? GN[gcls(p)] : '', m ? m[1] : '', m && m[0] < 2 ? VN[m[2]] : '', m && m[0] < 2 ? m[3] : '', m ? m[4] : '']); }
+      m ? GN[gcls(p)] : '', m ? m[1] : '', m && m[0] < 2 ? VN[m[2]] : '', m && m[0] < 2 ? m[3] : '', m ? m[4] : '', MG.toFixed(2), RT]); }
     saveCsv('tl222_poles.csv', rows);
   };
   document.getElementById('bNg').onclick = () => {
