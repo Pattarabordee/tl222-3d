@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>ย้ายเสา ทล.222 กม.6+085</title>
+<title>ย้ายเสา ทล.222 กม.6+085</title><meta name="claude:search" content="โมเดล 3D งานรื้อย้ายเสาไฟฟ้า 115 kV และ 22 kV ทางหลวง 222 กม.6+085 และตลอดแนวขยายถนน กดเลือกขั้นงาน ปรับค่า ดูระยะห่างไฟฟ้า ปริมาณงาน และขับรถสำรวจตามแนวถนน">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=IBM+Plex+Sans+Thai:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -58,7 +58,7 @@ table.boq input { width: 104px; font: 500 13px var(--f-num); text-align: right; 
 table.boq tr.tot td { font-weight: 700; border-top: 2px solid var(--fg); }
 .boqbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .boqopen { width: 100%; margin-top: 8px; }
-.stamp { position: absolute; top: 56px; right: 12px; font: 12px var(--f-body); color: #33413a;
+.stamp { font: 12px var(--f-body); color: #33413a;
   background: rgba(255,255,255,.82); padding: 4px 8px; border-radius: 4px; max-width: 60%; }
 aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
   padding-block: 18px 28px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
@@ -116,6 +116,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       <button id="m5" data-mode="5">6 จัดเฟส ACSR ใหม่ (เสนอ)</button>
       <button id="m6" data-mode="6">7 เครื่องเจาะเสาเข็ม</button>
       <button id="m7" data-mode="7">8 TAC เกาะสะพานทั้งสองฝั่ง</button>
+      <div class="stamp">แบบร่างเพื่อประสานงาน สะพานตามแบบ ทล. (ได้รับ 19 พ.ย. 2569) ค่าที่ไม่มีในแบบเป็นค่าสมมติ ยังไม่ใช่แบบก่อสร้าง</div>
     </div>
     <div class="views" role="group" aria-label="มุมมอง">
       <button id="v3d">มุม 3D</button>
@@ -150,7 +151,6 @@ table.ph th { color: var(--muted); font-weight: 600; }
       <div class="grid-wrap"><table class="boq" id="boqT"></table></div>
       <p class="legend2" id="boqNote"></p>
     </div>
-    <div class="stamp">แบบร่างเพื่อประสานงาน สะพานตามแบบ ทล. (ได้รับ 19 พ.ย. 2569) ค่าที่ไม่มีในแบบเป็นค่าสมมติ ยังไม่ใช่แบบก่อสร้าง</div>
   </div>
 
   <aside>
@@ -189,8 +189,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label for="demPole">ใช้ระดับโคนเสาจาก DEM</label><input id="demPole" type="checkbox" checked style="width:auto;justify-self:end">
         <label for="g0">ระดับดินที่โคนเสา (ม.) ถ้าไม่ใช้ DEM</label><input id="g0" type="number" step="0.1" value="99.0">
         <p class="assume">ค่าสมมติ: ค่าตั้งต้นใช้ระดับโคนเสาแต่ละต้นจาก Copernicus DEM (เลื่อนระดับตามค่าปรับในส่วนสัญลักษณ์) ซึ่งคลาดได้หลายเมตร ถ้าไม่ใช้ DEM จะใช้ค่าเดียวนี้ทุกต้น (แบบมีระดับดินเฉพาะใต้สะพาน ปลายสะพาน 98.91 / 99.02)</p>
-        <label for="v115">เกณฑ์ระยะดิ่ง 115 kV เหนือผิวทาง (ม.)</label><input id="v115" type="number" step="0.1" value="7.5">
-        <p class="assume">ตามคำแนะนำแบบมาตรฐานการก่อสร้างสายส่ง 115 kV ตาราง 6-2 (แบบ SA2-015/45017): เหนือถนน 7.50 ม. ข้ามทางหลวง 9.00 ม. ระยะทางราบถึงสะพานที่มียานพาหนะ 2.30 ม. (ตาราง 6-1) วัดที่ระยะหย่อนสุดท้ายสูงสุด</p>
+        <label for="v115">เกณฑ์ระยะดิ่ง 115 kV เหนือผิวทาง (ม.)</label><input id="v115" type="number" step="0.1" value="9">
+        <p class="assume">ตามคำแนะนำแบบมาตรฐานการก่อสร้างสายส่ง 115 kV ตาราง 6-2 (แบบ SA2-015/45017): ข้ามทางหลวง 9.00 ม. (ใช้ค่านี้ เพราะ ทล.222 เป็นทางหลวง) เหนือถนนทั่วไป 7.50 ม. ระยะทางราบถึงสะพานที่มียานพาหนะ 2.30 ม. (ตาราง 6-1) วัดที่ระยะหย่อนสุดท้ายสูงสุด</p>
       </div>
     </section>
 
@@ -201,9 +201,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label for="hLow">ความสูงจุดยึดวงจรล่าง (SAC เดิม) (ม.)</label><input id="hLow" type="number" step="0.05" value="12.25">
         <label for="dzTop">ตำแหน่งทางราบเฟสวงจรบน (ม.)</label><input id="dzTop" type="text" value="-2.9, 0, 2.9">
         <label for="dzLow">ตำแหน่งทางราบลูกถ้วยวงจรล่าง (ม.)</label><input id="dzLow" type="text" value="-2.9, 0, 2.9">
-        <label for="sag22">ระยะหย่อน ACSR กลางช่วง (ม.)</label><input id="sag22" type="number" step="0.1" value="2.9">
-        <label for="sagSac">ระยะหย่อน SAC กลางช่วง (ม.)</label><input id="sagSac" type="number" step="0.1" value="2.9">
-        <p class="assume">ค่าสมมติทั้งหมด: ความสูงตั้งต้นจากแบบ 2221 (คอนบน 13.85 ม.) วงจรล่าง 1.60 ม. ใต้คอนบน ตำแหน่งทางราบวัดจากกึ่งกลาง H-Frame (+ ออกจากถนน) ระยะหย่อนประมาณจากตัวอย่าง ACSR 185 ในคู่มือข้ามแม่น้ำหรือถนน ต้องวัดจริงในการสำรวจร่วม</p>
+        <label for="sag22">ระยะหย่อน ACSR กลางช่วง (ม.)</label><input id="sag22" type="number" step="0.01" value="5.14">
+        <label for="sagSac">ระยะหย่อน SAC กลางช่วง (ม.)</label><input id="sagSac" type="number" step="0.01" value="5.14">
+        <p class="assume">ค่าสมมติทั้งหมด: ความสูงตั้งต้นจากแบบ 2221 (คอนบน 13.85 ม.) วงจรล่าง 1.60 ม. ใต้คอนบน ตำแหน่งทางราบวัดจากกึ่งกลาง H-Frame (+ ออกจากถนน) ระยะหย่อน ACSR 5.14 ม. = ค่าที่ 75 °C เมื่อขึงตึงที่สุดตามเกณฑ์แรงดึง (calc/check_22kv.py) สายเดิมจริงอาจหย่อนกว่านี้ SAC ใช้ค่าเดียวกันเพราะไม่มีข้อมูล ต้องวัดจริงในการสำรวจร่วม</p>
       </div>
       <p class="note">เกณฑ์ 22 kV (คู่มือการก่อสร้างระบบจำหน่ายแรงสูงเคเบิลอากาศ 22/33 kV ตาราง 8.1, 8.2, 8.8 แบบ SA2-015/45017): ระยะดิ่งเหนือผิวทาง สายเปลือย 6.10 ม. (7.50 ม.) SAC 6.10 TAC 5.10 · ระยะราบถึงสะพานที่มียานพาหนะ สายเปลือย 1.80 PIC 1.50 SAC 0.90 TAC 0.60 ม. · ใต้สะพาน: สายเปลือยห้าม SAC 2.00 TAC 0.15 ม. · สายถึงคอน 0.14 ถึงผิวเสา 0.20 ม. (ตาราง 8.12)</p>
     </section>
@@ -594,12 +594,12 @@ table.ph th { color: var(--muted); font-weight: 600; }
     if (REC && (m === lineMat.hv || m === lineMat.acsr || m === lineMat.sac)) CONDS.push({ a, b, sag, kv: m === lineMat.hv ? 115 : 22, name: m === lineMat.hv ? '115 kV' : m === lineMat.sac ? '22 kV SAC' : '22 kV' });
     const pts = []; const n = Math.max(32, Math.min(128, Math.ceil(a.distanceTo(b) / 2))); for (let i = 0; i <= n; i++) pts.push(spanPt(a, b, sag, i / n));
     const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 12), m);
-    regWire(mesh, a, b, sag, m === lineMat.hv || m === lineMat.neuHv ? 115 : 22);
+    regWire(mesh, a, b, sag, m === lineMat.hv || m === lineMat.neuHv ? 115 : 22, m === lineMat.ghost);
     return mesh;
   }
   // ---------- wind: conductors swing as a rigid parabola about their chord (blowout model), gusting pressure ----------
   const WIRES = [];
-  function regWire(mesh, a, b, sag, kv) { if (sag > 0.05 && a.distanceTo(b) > 5) { mesh.matrixAutoUpdate = false; WIRES.push({ mesh, a: a.clone(), b: b.clone(), sag, kv, th: 0, om: 0 }); } }
+  function regWire(mesh, a, b, sag, kv, extra) { if (sag > 0.05 && a.distanceTo(b) > 5) { mesh.matrixAutoUpdate = false; WIRES.push({ mesh, a: a.clone(), b: b.clone(), sag, kv, extra, th: 0, om: 0 }); } }
   const condProp = kv => kv === 115 ? { d: num('cd') / 1000, w: num('cw') } : { d: num('cd22') / 1000, w: num('cw22') };   // diameter m, weight kg/m
   const WIND = { on: false, t: 0, k: 0, minGap: {}, last: 0 };
   const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), DOWN = new THREE.Vector3(0, -1, 0);
@@ -641,7 +641,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   // ---------- terrain: ground profile under the bridge (DOH longitudinal section), flat beyond at the assumed level ----------
   const terrain = new THREE.Group(); scene.add(terrain);
   // ---------- satellite imagery: Esri World Imagery tiles fetched by the viewer's browser at run time (not stored in the repo) ----------
-  const GEO = { lat0: 17.442615, lon0: 103.727626, h: 354 * Math.PI / 180 };   // km 6+085 and road heading (HANDOFF / PEA GIS)
+  const GEO = { lat0: 17.442612, lon0: 103.727592, h: 354.7764 * Math.PI / 180 };   // the DOH letter's point projected 3.6 m onto the design CL, and the CL heading there
   const toLL = (x, z) => { const u = [Math.sin(GEO.h), Math.cos(GEO.h)], v = [Math.cos(GEO.h), -Math.sin(GEO.h)], dE = x * u[0] + z * v[0], dN = x * u[1] + z * v[1];
     return [GEO.lat0 + dN / 111320, GEO.lon0 + dE / (111320 * Math.cos(GEO.lat0 * Math.PI / 180))]; };
   const SAT = { Z: 18, tex: null, box: null, state: 'off' };
@@ -890,7 +890,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       if (u[0] > u[1] || u[1] > u[2]) continue;                     // phase order does not matter: keep S slots sorted
       const L = [0, 1, 2].map(k => Q[u[k]][w[k]]);
       let sep = Infinity; for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) for (let k = 0; k <= K; k++) sep = Math.min(sep, L[i].pts[k].distanceTo(L[j].pts[k]));
-      const sc = [L.filter(l => l.clear).length, sep >= sepMin - 1e-9 ? 1 : 0, -L.reduce((t, l) => t + l.over, 0), Math.min(sep, 3), Math.min(...L.map(l => l.h))];
+      const sc = [sep >= sepMin - 1e-9 ? 1 : 0, L.filter(l => l.clear).length, -L.reduce((t, l) => t + l.over, 0), Math.min(sep, 3), Math.min(...L.map(l => l.h))];
       const better = () => { for (let i = 0; i < sc.length; i++) if (Math.abs(sc[i] - best.sc[i]) > 1e-6) return sc[i] > best.sc[i]; return false; };
       if (!best || better()) best = { sc, u, w, sep };
     }
@@ -1108,8 +1108,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const nSign = Math.ceil(L / 30) + 1;
       for (let i = 0; i < nSign; i++) box(0.04, 0.3, 0.45, mat.poleWarn, DOH.abut[0] + i * L / (nSign - 1), yS + 0.35, sd.zFace + sd.sg * 0.04, polesG);
       R.nSign = nSign;
-      R.load = T.w * sd.n * sp + T.br;                   // kg per support (both circuits share the support line)
-      R.kgm = T.w * sd.n + T.br * (nSeg + 3) / L;
+      R.load = (T.w * sp + T.br) * sd.n;                 // kg per support line, one bracket per circuit
+      R.kgm = (T.w + T.br * (nSeg + 3) / L) * sd.n;
       R.tot = T.w * sd.n * L + T.br * (nSeg + 3) * sd.n;
       S.tac.sides.push(R);
       put(polesG, `TAC 22 kV ${sd.n} วงจร เกาะคานริมนอก ${sd.s} จุดยึด ${nSeg + 1} จุด @ ${fmt(sp)} ม.`, 0, yS - 2.4, sd.zFace + sd.sg * 3, NEW);
@@ -1125,7 +1125,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const runs = p.c.enc, bad = runs.some(e => e.k !== 'road');   // a conductor that encroaches anywhere is red over its whole span
     (bad ? [{ k: 'over', t0: 0, t1: 1 }] : runs).forEach(e => { const pts = []; for (let i = 0; i <= 24; i++) pts.push(spanPt(p.a, p.b, p.sag, e.t0 + (e.t1 - e.t0) * i / 24));
       const ov = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.14, 12), e.k === 'road' ? lineMat.encRoad : lineMat.enc);
-      regWire(ov, p.a, p.b, p.sag, p.kind === 'ACSR' || p.kind === 'SAC' ? 22 : 115); parent.add(ov); });
+      regWire(ov, p.a, p.b, p.sag, p.kind === 'ACSR' || p.kind === 'SAC' ? 22 : 115, true); parent.add(ov); });
     const L = runs.filter(e => e.k !== 'road').sort((u, v) => Math.abs(v.x1 - v.x0) - Math.abs(u.x1 - u.x0))[0];
     if (L) { const m = spanPt(p.a, p.b, p.sag, (L.t0 + L.t1) / 2);
       put(parent, `${p.kind} ${p.i + 1} ล้ำ ${fmt(Math.abs(L.x1 - L.x0))} ม.`, m.x, m.y + 1.0 + 0.9 * p.i, m.z, { size: 1.0, color: '#fff', bg: 'rgba(192,38,45,.88)' }); }
@@ -1162,8 +1162,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
   }
   // ---------- wind: design check (full design pressure) and live readout ----------
   const POLE_CAP = { hf: [5300, 'เสา 16 ม. (8105)'], mv: [2550, 'เสา 12 ม. (8103)'], hv: [NaN, 'เสา 22 ม. (8108 ไม่ระบุใน A8100)'] };   // ground-line moment resistance kg-m (A8100)
-  function windTable(k) {
-    const q = num('qc') * k, qp = num('qp') * k, cross = WIRES.filter(e => Math.min(e.a.x, e.b.x) < DOH.abut[0] && Math.max(e.a.x, e.b.x) > DOH.abut[1]);
+  function windTable(k) {   // real conductors only: e.extra = red overlay or removed (ghost) conductor drawn on top
+    const q = num('qc') * k, qp = num('qp') * k, cross = WIRES.filter(e => !e.extra && Math.min(e.a.x, e.b.x) < DOH.abut[0] && Math.max(e.a.x, e.b.x) > DOH.abut[1]);
     const rows = [], seen = new Set();
     cross.forEach(e => { const c = condProp(e.kv), th = Math.atan2(q * c.d, c.w) * swingSign(e), g = gapNow(e, th), g0 = gapNow(e, 0);
       const key = `${e.kv}|${e.a.y.toFixed(1)}|${e.a.z.toFixed(1)}`; if (seen.has(key)) return; seen.add(key);
@@ -1173,7 +1173,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     // pole base moments: wind on half of each adjoining span + wind on the pole (square face, average width)
     const pm = POLES.map(g => { const P = g.userData.pole, b = g.position, W = { hv: POLE_W.p22, hf: POLE_W.p16, mv: POLE_W.p12 }[P.kind], H = P.top;
       let M = qp * (W[0] + W[1]) / 2 * H * H / 2;
-      WIRES.forEach(e => { for (const end of [e.a, e.b]) if (Math.hypot(end.x - b.x, end.z - b.z) < 4) { const c = condProp(e.kv); M += q * c.d * e.a.distanceTo(e.b) / 2 * (end.y - b.y) / (P.kind === 'hf' ? 2 : 1); } });
+      WIRES.forEach(e => { if (!e.extra) for (const end of [e.a, e.b]) if (Math.hypot(end.x - b.x, end.z - b.z) < 4) { const c = condProp(e.kv); M += q * c.d * e.a.distanceTo(e.b) / 2 * (end.y - b.y) / (P.kind === 'hf' ? 2 : 1); } });
       const [cap, cn] = POLE_CAP[P.kind]; return { n: P.name, M, cap, cn, kind: P.kind }; });
     return { rows, pm };
   }
@@ -1222,7 +1222,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const rowTxt = o => Math.abs(o) <= P.ROW / 2 ? 'อยู่ในเขตทาง' : '<span class="st-warn">อยู่นอกเขตทาง</span>';
     const v115 = num('v115');
     const S1in = onSlab(P115[1][0]) && -P115[1][1] - POLE_W.p22[1] / 2 <= -DOH.lt[0];
-    const hfEdge = HFP().map(poles => Math.min(...poles.map(([px, o]) => -o - edgeE(px))));
+    const hfEdge = HFP().map(poles => Math.min(...poles.map(([px, o]) => -o - POLE_W.p16[1] / 2 - edgeE(px))));   // pole face, not centre
     if (P.mode === 6 && S.rig) {
       const { H, all, pick } = S.rig, e = pick.e, sf = e.sf, hm = v => isFinite(v) ? f2(Math.max(v, 0)) : '-';
       el.innerHTML = `<div class="big ${sf > 0 ? (e.d >= sf ? 'st-ok' : 'st-bad') : 'st-warn'}">เครื่องเจาะสูง ${fmt(H)} ม. ที่ ${pick.st.name}</div>` +
@@ -1287,7 +1287,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         `<div>เหนือสะพานเหลือเฉพาะวงจรบน ACSR ${n ? `<span class="st-bad">ยังล้ำแนวสะพาน ${n} เฟส</span>` : '<span class="st-ok">ไม่ล้ำ</span>'}</div>` + phaseTable(pl.acsr) +
         `<div style="color:var(--warn)">ต้องตรวจ: วงจรล่างสองฝั่งสะพานจะไม่ต่อถึงกัน ต้องยืนยันการจ่ายไฟ/โหลดของวงจรนี้แต่ละฝั่ง, H-Frame รับแรงดึงวงจรล่างด้านเดียว (กำลังโครงสร้างและสายยึดโยง), ชุด DE ของ 2221 เดิมใช้ต่อได้หรือไม่ ความสูงและตำแหน่งวงจรล่างเป็นค่าสมมติ</div>`;
     } else {
-      const m = [num('mvA'), num('mvO')], e = m[0] < 0 ? edgeW(m[0]) : edgeW(m[0]), d = m[1] - e, inSlab = onSlab(m[0]) && m[1] <= 14.5;
+      const m = [num('mvA'), num('mvO')], e = m[0] < 0 ? edgeW(m[0]) : edgeW(m[0]), d = m[1] - e, inSlab = onSlab(m[0]) && m[1] - POLE_W.p22[1] / 2 <= -DOH.lt[0];
       const sp = S.span115, c = sp[1].c, Lmax = Math.max(sp[0].L, sp[1].L);
       const ang = (() => { const a = sp[0].a, b = sp[0].b, q = sp[1].b, u = [b[0] - a[0], b[1] - a[1]], w = [q[0] - b[0], q[1] - b[1]];
         return Math.abs(Math.atan2(u[0] * w[1] - u[1] * w[0], u[0] * w[0] + u[1] * w[1])) * 180 / Math.PI; })();
@@ -1301,7 +1301,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const T = num('tA'), U = num('cu') * 1e3, pc = v => isNaN(v) ? '-' : (100 * v / U).toFixed(1) + '%';
     document.getElementById('res').innerHTML = `<tr><th>ช่วง 115 kV</th><th>หย่อน 25 °C</th><th>${T} °C</th><th>ต่ำสุด+ลม</th></tr>` +
       S.span115.map(s => { const H = H25(s.L), t1 = tensionAt(s.L, num('tmin'), true, H);
-        return `<tr><td>${fmt(s.a[0])} → ${fmt(s.b[0])} (${fmt(s.L)} ม.)</td><td>${f2(sagAt(s.L, 25))}</td><td>${f2(sagAt(s.L, T))}</td><td>${pc(t1)} ${t1 <= 0.5 * U + 1e-9 ? '<span class="st-ok">ผ่าน</span>' : '<span class="st-bad">เกิน</span>'}</td></tr>`; }).join('');
+        return `<tr><td>${fmt(s.a[0])} → ${fmt(s.b[0])} (${fmt(s.L)} ม.)</td><td>${f2(sagAt(s.L, 25))}</td><td>${f2(sagAt(s.L, T))}</td><td>${pc(t1)} ${t1 <= 0.40 * U + 1e-9 ? '<span class="st-ok">ผ่าน</span>' : '<span class="st-bad">เกิน</span>'}</td></tr>`; }).join('');
   }
 
   // ---------- PEA GIS overlay (read 14 Nov 2026): x along road from km 6+085, z across (+RT), m; height m ----------
@@ -1315,7 +1315,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const RTE = (() => {
     const R = window.ROUTE; if (!R) return null;
     const S = R.scale, cl = R.cl.map(v => v * S);
-    let acc = 0, O = null; const s0 = 6085 - R.c0;
+    let acc = 0, O = null; const s0 = 6057 - R.c0;   // the same point as GEO: 6+057 by the DWG km labels (the labels are off by a median of 11 m, up to 69 m)
     for (let i = 2; i < cl.length; i += 2) { const d = Math.hypot(cl[i] - cl[i - 2], cl[i + 1] - cl[i - 1]);
       if (acc + d >= s0) { const t = (s0 - acc) / d; O = [cl[i - 2] + (cl[i] - cl[i - 2]) * t, cl[i - 1] + (cl[i + 1] - cl[i - 1]) * t]; break; } acc += d; }
     const A = (354 + 46 / 60 + 50 / 3600) * Math.PI / 180, ux = Math.sin(A), uy = Math.cos(A);
@@ -1338,6 +1338,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       return Math.abs(off) < (tpl ? T.sh : T.ex[1]) + pad; }; })();   // pad: extra width beyond the shoulder edge (m), or 'cl'
   const SATCUT = { near: { bldg: 0, tree: 0 }, far: { bldg: 0, tree: 0 } };
   const routeY = (x, z) => (Math.abs(x) < 280 && Math.abs(z) < 190 ? gy(x, z) : P.g0 - 100) + 0.12;
+  const staTxt = v => { v = Math.round(v); return `${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, '0')}`; };
   let routeInst = null, routeInstBad = null, routeBad = [], routePts = null;
   const poleCutMat = new THREE.MeshLambertMaterial({ color: 0xd7262d, transparent: true, opacity: 0.45, depthWrite: false });   // pole to be relocated: translucent red
   const RCOL = { bad: new THREE.Color(0xc0262d), warn: new THREE.Color(0xe5934d), ok: new THREE.Color(0x1f9a55), none: new THREE.Color(0x8a8f8c) };
@@ -1399,7 +1400,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   // list of poles to move, filtered by the voltage chosen in "แสดงเสา" (v: 1/2/3 = 115 kV/22 kV/LV, -1 = unknown, 0 = all)
   const poleRows = v => [['ลำดับ', 'เสา ทล.', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', 'ห่างขอบงานทาง (ม.; ลบ = อยู่ในแนว)', 'ผลตรวจ', 'แรงดัน (PEA GIS)', 'ผลเทียบ GIS', 'ระยะถึงเสา GIS ใกล้สุด (ม.)', 'ความสูงเสา GIS (ม.)'],
     ...routeBad.map(i => routePts[i]).filter(p => !v || vOf(p) === Math.max(v, 0)).map((p, k) => [k + 1, 'P' + p.i,
-      `${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')}`, p.off >= 0 ? 'RT.' : 'LT.', Math.abs(p.off).toFixed(2),
+      `${staTxt(p.sta)}`, p.off >= 0 ? 'RT.' : 'LT.', Math.abs(p.off).toFixed(2),
       p.edge == null ? '' : (Math.abs(p.off) - p.edge).toFixed(2), rCls(p) === 'bad' ? 'อยู่ในแนวงานทาง' : `ห่าง CL < ${f2(P.clr)} ม. (เกณฑ์ ทล.)`,
       GVN[vOf(p)] || 'ไม่ทราบ', GNM[gCls(p)], p.gm ? p.gm[1].toFixed(1) : '', p.gm && p.gm[0] < 2 ? p.gm[3] : ''])];
   const rCol = p => document.getElementById('routeCm').value === 'gis' ? GCOL[gCls(p)] : RCOL[rCls(p)];
@@ -1479,12 +1480,18 @@ table.ph th { color: var(--muted); font-weight: 600; }
       for (const [a, b, c, d] of [[x0, -300, z0, z1], [300, x1, z0, z1], [-300, 300, z0, -200], [-300, 300, 200, z1]]) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), gm); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, y, (c + d) / 2); m.receiveShadow = true; routeG.add(m); } }
     // ---- surveyed poles: 12 m square PC poles (8103 widths, height ค่าสมมติ), crossarm across the road, 3 insulators, class collar ----
-    const n = R.poles.length, H = 10.2;
+    const H = 10.2;
     routePts = R.poles.map((q, i) => { const [x, z] = toM(q[0] * S + R.E0, q[1] * S + R.N0); const s2 = st.reduce((b, c) => Math.hypot(c.x - x, c.z - z) < Math.hypot(b.x - x, b.z - z) ? c : b, st[0]);
       const ax = Math.abs(x); return { i: i + 1, x, z, y: ax < 280 && Math.abs(z) < 190 ? gy(x, z) : g0, sta: q[2], off: q[3], edge: q[4], row: q[5], ry: Math.atan2(-s2.tz, s2.tx), gm: GM && GM.m[i] }; });
     if (GM) routePts.forEach(p => { if (!p.gm || p.gm[0] < 2 || p.gm[4] <= GLN) return;   // voltage not given by GIS: infer it (see vOf)
       const tw = routePts.find(q => q !== p && q.gm && q.gm[0] < 2 && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 <= 36);
       p.vx = tw ? tw.gm[2] : p.gm[4] <= 10 ? p.gm[5] : 0; });
+    // the survey often has 2–4 points on one pole: keep the main point (tools/route_poles.py, R.poles[i][7] < 0) with the best GIS match of the group
+    if (GM) R.poles.forEach((q, i) => { if (q[7] < 0) return; const p = routePts[q[7]], o = routePts[i], v = vOf(p) || vOf(o);
+      if (o.gm[0] < p.gm[0] || (o.gm[0] === p.gm[0] && o.gm[1] < p.gm[1])) p.gm = o.gm;
+      p.vx = v; });
+    routePts = routePts.filter((p, i) => R.poles[i][7] < 0);
+    const n = routePts.length;
     const shaft = new THREE.CylinderGeometry(POLE_W.p12[0] / Math.SQRT2, POLE_W.p12[1] / Math.SQRT2, H, 4, 1).rotateY(Math.PI / 4).translate(0, H / 2, 0);
     const arm = new THREE.BoxGeometry(0.1, 0.1, 2.4).translate(0, H - 0.35, 0);
     const ins = new THREE.CylinderGeometry(0.05, 0.07, 0.22, 8).translate(0, H - 0.18, 0);
@@ -1512,7 +1519,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         if (v) rV.forEach((pv, j) => { if (pv !== Math.max(v, 0)) for (let s = 0; s < k; s++) im.setMatrixAt(j * k + s, zero); });
         im.instanceMatrix.needsUpdate = true; });
       document.getElementById('route115Go').innerHTML = `<option value="">ไปที่เสา${v > 0 ? ' ' + GVN[v] : v < 0 ? ' (ไม่ทราบแรงดัน)' : ''}ที่ต้องย้าย ...</option>` + routeBad.filter((i, j) => !v || rV[j] === Math.max(v, 0)).map(i => { const p = routePts[i];
-        return `<option value="${i}">P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : 'ใกล้ขอบงานทาง'}</option>`; }).join(''); };
+        return `<option value="${i}">P${p.i} กม.${staTxt(p.sta)} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : `ห่าง CL < ${f2(P.clr)} ม.`}</option>`; }).join(''); };
     routeShow115(+document.getElementById('route115').value);
     // conductors: consecutive poles on the same side, 20–120 m apart (line routing inferred from the pole order = ค่าสมมติ)
     // used only without PEA GIS lines (assets/gis_lines.js is not on the public site)
@@ -1556,10 +1563,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
       // Wires hang pole to pole (user 30 พ.ย. 2569: GIS line geometry is schematic). A GIS line only says which poles it runs along: the drawn poles
       // (surveyed + PEA GIS poles the survey missed) within 5 m of it (115 kV: 10 m, 115 kV poles only; 22 kV: not LV poles), in order along the line, 6 m apart at least.
       // A line with fewer than 2 such poles falls back to its GIS vertices. Each further line passing through a pole hangs one level lower
-      // (22 kV crossarm 1.6 m below, LV 0.8 m, 115 kV on the other side of the pole) = ค่าสมมติ. Quantities below still come from the GIS geometry.
+      // (22 kV crossarm 1.6 m below, LV 0.8 m, 115 kV on the other side of the pole) = ค่าสมมติ. Quantities are counted on the same pole-to-pole spans: a span goes when either of its poles has to move (surveyed pole: its class; other nodes: GIS position).
       const LM = GISL.l.map(l => { const P = []; for (let i = 1; i < l.length; i += 2) P.push(toM(l[i] * S + R.E0, l[i + 1] * S + R.N0)); return P; });
-      const NODES = routePts.map(p => ({ x: p.x, z: p.z, y: p.y, v: vOf(p), lat: [Math.sin(p.ry), Math.cos(p.ry)], a: [0, 0], lines: [] }));
-      if (GM) GM.x.forEach(q => { const [x, z] = toM(q[0] * S + R.E0, q[1] * S + R.N0); NODES.push({ x, z, y: groundY(x, z), v: q[2], lat: null, a: [0, 0], lines: [] }); });
+      const NODES = routePts.map(p => ({ x: p.x, z: p.z, y: p.y, v: vOf(p), lat: [Math.sin(p.ry), Math.cos(p.ry)], a: [0, 0], lines: [], mv: rCls(p) === 'bad' || rCls(p) === 'warn' }));
+      if (GM) GM.x.forEach(q => { const [x, z] = toM(q[0] * S + R.E0, q[1] * S + R.N0); NODES.push({ x, z, y: groundY(x, z), v: q[2], lat: null, a: [0, 0], lines: [], mv: goes(x, z) }); });
       const NG = new Map(); NODES.forEach(n => { const k = Math.floor(n.x / 10) + ',' + Math.floor(n.z / 10); (NG.get(k) || NG.set(k, []).get(k)).push(n); });
       const okV = (lv, nv) => lv === 1 ? nv === 1 : lv === 2 ? nv !== 3 : true;
       const LP = LM.map((P, li) => { const v = GISL.l[li][0], thr = v === 1 ? 10 : 5, best = new Map(); let acc = 0;
@@ -1571,45 +1578,34 @@ table.ph th { color: var(--muted); font-weight: 600; }
           acc += L; }
         const out = []; for (const q of [...best].map(([n, [s, d]]) => ({ n, s, d })).sort((a, b) => a.s - b.s)) { const last = out[out.length - 1];
           if (last && q.s - last.s < 6) { if (q.d < last.d) out[out.length - 1] = q; } else out.push(q); }
-        return out.length >= 2 ? out.map(q => q.n) : P.map(([x, z]) => ({ x, z, y: groundY(x, z), v, lat: null, a: [0, 0], lines: [] })); });
+        return out.length >= 2 ? out.map(q => q.n) : P.map(([x, z]) => ({ x, z, y: groundY(x, z), v, lat: null, a: [0, 0], lines: [], mv: goes(x, z) })); });
       LP.forEach((N, li) => { for (let i = 1; i < N.length; i++) { const t = Math.atan2(N[i].z - N[i - 1].z, N[i].x - N[i - 1].x); for (const n of [N[i - 1], N[i]]) { n.a[0] += Math.cos(2 * t); n.a[1] += Math.sin(2 * t); } }
         N.forEach((n, i) => { if (GISL.l[li][0] === 2) n.u22 = true; if (i > 0 && i < N.length - 1 && !n.lines.includes(li)) n.lines.push(li); }); });   // only lines passing through take a level
       const nodeLat = n => { if (n.lat) return n.lat; const t = Math.atan2(n.a[1], n.a[0]) / 2; return [-Math.sin(t), Math.cos(t)]; };
       routeG.userData.nodeNear = (x, z, r) => { let best = null, bd = r * r; const ci = Math.floor(x / 10), cj = Math.floor(z / 10);   // 22 kV poles, for the device models
         for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const n of NG.get(i + ',' + j) || []) { if (!n.u22) continue; const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; best = n; } }
-        return best && { x: best.x, z: best.z, y: best.y, lat: nodeLat(best) }; };
-      const pos = [], col = []; let nRed = 0, nAll = 0, n22 = 0, nRedU = 0, len22 = 0, routeLen = 0, inCct = 0, inRoute = 0; const spanKeys = new Set(), seen = new Map();
+        return best && { x: best.x, z: best.z, y: best.y, lat: nodeLat(best), mv: best.mv }; };
+      const pos = [], col = []; let nRed = 0, nAll = 0, n22 = 0, nRedU = 0, len22 = 0, routeLen = 0, inCct = 0, inRoute = 0; const spanKeys = new Set();
       // phase wires pole to pole (near view) + one centre line per span (far view)
       LP.forEach((N, li) => { const v = GISL.l[li][0];
         const fr = N.map((n, i) => { const a = N[Math.max(0, i - 1)], b = N[Math.min(N.length - 1, i + 1)], [nx, nz] = nodeLat(n);
           const s = Math.sign(nx * -(b.z - a.z) + nz * (b.x - a.x)) || 1, lev = Math.min(1, Math.max(0, n.lines.indexOf(li)));   // 2 levels at most; a line ending here joins the top level
-          return { x: n.x, z: n.z, y: n.y, lx: nx * s, lz: nz * s, dy: v === 2 ? -1.6 * lev : v === 3 ? -0.8 * lev : 0, mir: v === 1 && lev % 2 ? -1 : 1 }; });
+          return { x: n.x, z: n.z, y: n.y, mv: n.mv, lx: nx * s, lz: nz * s, dy: v === 2 ? -1.6 * lev : v === 3 ? -0.8 * lev : 0, mir: v === 1 && lev % 2 ? -1 : 1 }; });
         for (let i = 1; i < fr.length; i++) { const A = fr[i - 1], B = fr[i];
           if (Math.abs(A.x) < 235 && Math.abs(A.z) < 60 && Math.abs(B.x) < 235 && Math.abs(B.z) < 60) continue;   // the detailed bridge model owns this stretch
           const L = Math.hypot(B.x - A.x, B.z - A.z); if (L < 0.5) continue;
-          const sag = 0.0012 * L * L / 8 + 0.3, isRed = v === 2 && (goes(A.x, A.z) || goes(B.x, B.z)), m = Math.max(3, Math.min(8, Math.ceil(L / 12))); if (isRed) nRed++;
+          const sag = 0.0012 * L * L / 8 + 0.3, isRed = v === 2 && (A.mv || B.mv), m = Math.max(3, Math.min(8, Math.ceil(L / 12))); if (isRed) nRed++; nAll++;
+          if (v === 2) { const k1 = `${Math.round(A.x)},${Math.round(A.z)}`, k2 = `${Math.round(B.x)},${Math.round(B.z)}`, sk = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1, first = !spanKeys.has(sk); spanKeys.add(sk);   // circuits on the same two poles = one route span
+            len22 += L; if (isRed) inCct += L; if (first) { n22++; routeLen += L; if (isRed) { nRedU++; inRoute += L; } } }
           for (const [d, dy] of PH[v]) { let prev = null; const da = d * A.mir, db = d * B.mir, ya0 = A.y + HT[v] + dy + A.dy, yb0 = B.y + HT[v] + dy + B.dy;
             for (let k = 0; k <= m; k++) { const t = k / m, cur = V(A.x + A.lx * da + (B.x + B.lx * db - A.x - A.lx * da) * t, ya0 + (yb0 - ya0) * t - 4 * sag * t * (1 - t), A.z + A.lz * da + (B.z + B.lz * db - A.z - A.lz * da) * t);
               if (prev) piece(isRed ? wireRed : wire[v], prev, cur, isRed ? 0.05 : RAD[v]); prev = cur; } }
           const c3 = isRed ? RED : COL[v], ya = A.y + HT[v], yb = B.y + HT[v];
           for (let k = 1; k <= m; k++) { const t0 = (k - 1) / m, t1 = k / m, P0 = [A.x + (B.x - A.x) * t0, ya + (yb - ya) * t0 - 4 * sag * t0 * (1 - t0), A.z + (B.z - A.z) * t0], P1 = [A.x + (B.x - A.x) * t1, ya + (yb - ya) * t1 - 4 * sag * t1 * (1 - t1), A.z + (B.z - A.z) * t1];
             pos.push(...P0, ...P1); col.push(c3.r, c3.g, c3.b, c3.r, c3.g, c3.b); } } });
-      // quantities from the GIS line geometry (unchanged)
-      for (const [li, l] of GISL.l.entries()) { const v = l[0], P3 = LM[li].map(([x, z]) => [x, z, goes(x, z)]);
-        for (let i = 1; i < P3.length; i++) { const [ax, az, ra] = P3[i - 1], [bx, bz, rb] = P3[i];
-          if (Math.abs(ax) < 235 && Math.abs(az) < 60 && Math.abs(bx) < 235 && Math.abs(bz) < 60) continue;   // the detailed bridge model owns this stretch
-          const L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-          if (v === 2) { const k = Math.floor((ax + bx) / 40) + ',' + Math.floor((az + bz) / 40); (segGrid.get(k) || segGrid.set(k, []).get(k)).push([ax, az, bx, bz]); }
-          nAll++;
-          if (v === 2) {   // quantities: sample every 1 m; circuit length inside the works, and route length where a sample within 1.5 m was not counted yet (circuits on the same poles = once)
-            const k1 = `${Math.round(ax)},${Math.round(az)}`, k2 = `${Math.round(bx)},${Math.round(bz)}`, sk = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
-            if (!spanKeys.has(sk)) { spanKeys.add(sk); n22++; if (ra || rb) nRedU++; }
-            const m = Math.max(1, Math.round(L)), st = L / m;
-            for (let s = 0; s < m; s++) { const t = (s + 0.5) / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-              const gk = (i, j) => i + ',' + j, ci = Math.floor(x / 1.5), cj = Math.floor(z / 1.5); let dup = false;
-              for (let i = ci - 1; i <= ci + 1 && !dup; i++) for (let j = cj - 1; j <= cj + 1 && !dup; j++) for (const q of seen.get(gk(i, j)) || []) if (q[2] !== li && (q[0] - x) ** 2 + (q[1] - z) ** 2 < 2.25) { dup = true; break; }   // only another GIS line counts as a duplicate
-              len22 += st; if (!dup) { routeLen += st; (seen.get(gk(ci, cj)) || seen.set(gk(ci, cj), []).get(gk(ci, cj))).push([x, z, li]); }
-              if (goes(x, z)) { inCct += st; if (!dup) inRoute += st; } } } } }
+      // 22 kV GIS segments, for the direction of the device models
+      for (const [li, l] of GISL.l.entries()) if (l[0] === 2) for (let i = 1; i < LM[li].length; i++) { const [ax, az] = LM[li][i - 1], [bx, bz] = LM[li][i];
+        const k = Math.floor((ax + bx) / 40) + ',' + Math.floor((az + bz) / 40); if (Math.hypot(bx - ax, bz - az) >= 0.5) (segGrid.get(k) || segGrid.set(k, []).get(k)).push([ax, az, bx, bz]); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       const far = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); far.userData.farOnly = 1500; routeG.add(far);
       const cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
@@ -1637,13 +1633,13 @@ table.ph th { color: var(--muted); font-weight: 600; }
         return { kind: q[0], st: q[1], x, y, z, sta: q[4], off: q[5], normal: q[6], op: q[7], amp: q[8], ka: q[9], zone: onRoad(x, z, 'cl') || onRoad(x, z, 0) }; });
       routeG.userData.dev = D;
       // 3D model per device, standing on the surveyed pole within 4 m (else on its own 12 m pole), local x along the 22 kV line, z across (crossarm)
-      const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(2.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe0242c, transparent: true, opacity: .3, depthWrite: false }), Math.max(1, D.filter(d => d.zone).length));
+      const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(2.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe0242c, transparent: true, opacity: .3, depthWrite: false }), Math.max(1, D.length));
       let h = 0; halo.count = 0; const byG = new Map(), ownPole = [];
       // stand on the 22 kV node (pole) of the drawn wires within 4 m, so the device meets the conductors; else the surveyed pole; else its own pole
       D.forEach(d => { const nd = routeG.userData.nodeNear?.(d.x, d.z, 4), q = nd ? null : snapPole(d.x, d.z, 4), s = segNear(d.x, d.z);
         let ry = s ? Math.atan2(-(s[3] - s[1]), s[2] - s[0]) : 0;
-        if (nd) { d.x = nd.x; d.z = nd.z; d.y = nd.y; ry = Math.atan2(nd.lat[0], nd.lat[1]); if (!snapPole(d.x, d.z, 0.5)) ownPole.push(d); }
-        else if (q) { d.x = q.x; d.z = q.z; d.y = q.y; ry = q.ry; } else ownPole.push(d);
+        if (nd) { d.zone = nd.mv; d.x = nd.x; d.z = nd.z; d.y = nd.y; ry = Math.atan2(nd.lat[0], nd.lat[1]); if (!snapPole(d.x, d.z, 0.5)) ownPole.push(d); }
+        else if (q) { d.zone = rCls(q) === 'bad' || rCls(q) === 'warn'; d.x = q.x; d.z = q.z; d.y = q.y; ry = q.ry; } else ownPole.push(d);
         const g = devGrp(d), mat = new THREE.Matrix4().compose(V(d.x, d.y, d.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(1, 1, 1));
         (byG.get(g) || byG.set(g, []).get(g)).push(mat);
         if (d.zone) { halo.setMatrixAt(h++, m4.makeTranslation(d.x, d.y + devH(d) - 1, d.z)); halo.count = h; } });
@@ -1660,27 +1656,31 @@ table.ph th { color: var(--muted); font-weight: 600; }
     // summary of removal / relocation quantities along the whole route, live with L.O.W.
     const byV = k => !GM ? [] : [1, 2, 3, 0].map(v => [v, routePts.filter(p => rCls(p) === k && vOf(p) === v).length]).filter(r => r[1])
       .map(([v, m]) => [`&nbsp;&nbsp;– ${v ? GVN[v] : 'ไม่ทราบแรงดัน (ไม่พบใน GIS)'}`, th(m), 'ต้น', v ? 'ตาม PEA GIS (เสาที่ตรงกัน สายที่ผ่าน ≤ 2 ม.) หรือตีความ (ขาที่สองของโครงสร้าง ≤ 6 ม., สาย GIS ≤ 10 ม.)' : 'ต้องตรวจหน้างาน']);
+    const CT = routePts.filter(p => p.sta >= 7500 && p.sta <= 25835 && (rCls(p) === 'bad' || rCls(p) === 'warn'));   // contract range, to compare with the DOH table
     const BQ = [['เสาไฟฟ้าอยู่ในแนวงานทาง ต้องย้าย', th(c.bad), 'ต้น', 'เสาที่ ทล. สำรวจ'], ...byV('bad'),
       [`เสาไฟฟ้านอกแนวงานทางแต่ห่าง CL < ${f2(P.clr)} ม. ต้องย้าย`, th(c.warn), 'ต้น', `เสาที่ ทล. สำรวจ; ทล. ต้องการ ${f2(P.clr)} ม. จาก CL`], ...byV('warn'),
-      ['รวมเสาที่ต้องย้าย', th(c.bad + c.warn), 'ต้น', 'ตาราง ทล. (กม.7+500–25+835): 128 ต้น (22 kV 69, 115 kV 59)'],
-      ...(window.GISL ? [['สาย 22 kV ที่ต้องรื้อ (แนวสาย)', U.inRouteKm.toFixed(1), 'กม.', `จาก ${U.mvRouteKm.toFixed(1)} กม. ใน GIS; ไม่รวมระยะหย่อน`],
+      ['รวมเสาที่ต้องย้าย', th(c.bad + c.warn), 'ต้น', `กม.${staTxt(routePts.reduce((m, p) => Math.min(m, p.sta), 1e9))}–${staTxt(routePts.reduce((m, p) => Math.max(m, p.sta), 0))}`],
+      ['เฉพาะในสัญญา ทล. กม.7+500–25+835', th(CT.length), 'ต้น', 'ตาราง ทล.: 128 ต้น (115 kV 59, 22 kV 69) ต่างกัน ต้องเทียบรายต้นกับ ทล.'],
+      ...(GM ? [1, 2, 3, 0].map(v => [v, CT.filter(p => vOf(p) === v)]).filter(r => r[1].length).map(([v, L]) =>
+        [`&nbsp;&nbsp;– ${v ? GVN[v] : 'ไม่ทราบแรงดัน'}`, th(L.length), 'ต้น', `LT. ${L.filter(p => p.off < 0).length} RT. ${L.filter(p => p.off >= 0).length}${v === 1 ? ' (ตาราง ทล. 59)' : v === 2 ? ' (ตาราง ทล. LT. 40 RT. 29)' : ''}`]) : []),
+      ...(window.GISL ? [['สาย 22 kV ที่ต้องรื้อ (แนวสาย)', U.inRouteKm.toFixed(1), 'กม.', `จาก ${U.mvRouteKm.toFixed(1)} กม.; วัดเสาถึงเสา นับช่วงที่ปลายใดปลายหนึ่งเป็นเสาที่ต้องย้าย ไม่รวมระยะหย่อน`],
         ['สาย 22 kV ที่ต้องรื้อ (รายวงจร)', U.inCctKm.toFixed(1), 'กม.-วงจร', `จาก ${U.mvKm.toFixed(1)} กม.-วงจร`],
-        ['ช่วงสาย 22 kV ที่ต้องรื้อ', th(U.redU), 'ช่วง', `จาก ${th(U.mvSpans)} ช่วง (ช่วง = จุดหักใน GIS)`]] : []),
+        ['ช่วงสาย 22 kV ที่ต้องรื้อ', th(U.redU), 'ช่วง', `จาก ${th(U.mvSpans)} ช่วง (เสาถึงเสา)`]] : []),
       ...(U.dev.length ? Object.keys(DEVN).map(g => [g, U.dev.filter(d => devGrp(d) === g)]).filter(r => r[1].length).map(([g, L]) =>
-        [`${DEVN[g]} ห่าง CL < ${f2(P.clr)} ม.`, th(L.filter(d => d.zone).length), 'ชุด', `จาก ${th(L.length)} ชุดในแนวถนน (ข้างละ ${GISD.corr} ม.) ตาม PEA GIS`]) : []),
+        [`${DEVN[g]} ห่าง CL < ${f2(P.clr)} ม.`, th(L.filter(d => d.zone).length), 'ชุด', `นับตามเสาที่อุปกรณ์ติดตั้ง จาก ${th(L.length)} ชุดในแนวถนน (ข้างละ ${GISD.corr} ม.) ตาม PEA GIS`]) : []),
       ...(window.SATF ? [['อาคารบนผิวทาง ต้องรื้อย้าย', th(SATCUT.near.bldg + SATCUT.far.bldg), 'หลัง', 'AI จากภาพดาวเทียม ต้องตรวจ'],
         ['ต้นไม้บนผิวทาง ต้องตัด', th(SATCUT.near.tree + SATCUT.far.tree), 'ต้น', 'ค่าสมมติ 1 ต้น/45 ม.² ของพุ่ม']] : [])];
     routeG.userData.boq = BQ;
     note.innerHTML = `<b>สรุปปริมาณงานรื้อย้ายทั้งแนว (ประมาณการเบื้องต้น เกณฑ์ ทล.: เสาต้องห่างแนวกลางถนน ${f2(P.clr)} ม.)</b> <button type="button" id="routeBoqCsv">CSV</button>
       <table class="rboq"><tr><th>รายการ</th><th>ปริมาณ</th><th>หน่วย</th><th>ที่มา / หมายเหตุ</th></tr>${BQ.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>` +
-      `เสาที่ ทล. สำรวจ ${n.toLocaleString('th-TH')} ต้น (ปลอกสีที่โคนเสา): <b style="color:#c0262d">อยู่ในแนวงานทาง ${c.bad}</b> · <b style="color:#b4560f">นอกแนวงานทางแต่ห่าง CL < ${f2(P.clr)} ม. (เกณฑ์ ทล.) ${c.warn}</b> · พ้น ${c.ok} · ไม่มีแบบ ${c.none}<br>` +
+      `เสาที่ ทล. สำรวจ ${n.toLocaleString('th-TH')} ต้น (จาก ${th(R.poles.length)} จุดสำรวจ จุดที่ห่างกัน ≤ 1.5 ม. นับเป็นเสาต้นเดียว = ค่าสมมติ; ปลอกสีที่โคนเสา): <b style="color:#c0262d">อยู่ในแนวงานทาง ${c.bad}</b> · <b style="color:#b4560f">นอกแนวงานทางแต่ห่าง CL < ${f2(P.clr)} ม. (เกณฑ์ ทล.) ${c.warn}</b> · พ้น ${c.ok} · ไม่มีแบบ ${c.none}<br>` +
       (GM ? `ผลเทียบ PEA GIS (เลือก "ปลอกสีเสาตาม"): <b style="color:#2e8b57">ตรงกัน ≤ ${GM.tol[0]} ม. ${gc.gm}</b> · <b style="color:#a8861b">น่าจะต้นเดียวกัน ${GM.tol[0]}–${GM.tol[1]} ม. ${gc.gp}</b> · <b style="color:#c4651a">ไม่พบแต่สาย GIS ผ่าน ≤ ${GLN} ม. ${gc.gl}</b> · <b style="color:#c0262d">ไม่พบใน GIS ${gc.gn}</b> · เสา GIS ที่ ทล. ไม่ได้สำรวจ ${GM.x.length} ต้น (ม่วง 115 kV, น้ำเงิน 22 kV, เทา แรงต่ำ) เกณฑ์ระยะเป็นค่าสมมติ ${GM.src} ต้องยืนยันที่หน้างาน<br>` : '') +
-      `ถนนสร้างจากหน้าตัดในแบบ ทล.: เกาะกลาง 4.60 ม. ผิวจราจรฝั่งละ 7.00 ม. (2 × 3.50) ไหล่ทาง 2.50 ม. ช่วงที่ไม่มีแบบใช้ถนนเดิม 7.00 + ไหล่ 1.00 ม. <b>ค่าสมมติ:</b> คันทางสูง 0.60 ม. ลาด 1:2 พื้นเรียบ (ไม่มี DEM ทั้งแนว) เสาสูง 12 ม. ${window.GISL ? `แนวสายจาก PEA GIS ${routeG.userData.gisSpans.toLocaleString('th-TH')} ช่วง (สีตามแรงดัน: น้ำเงิน 115 kV, น้ำตาล 22 kV, เทา แรงต่ำ; ความสูงจุดยึด 18 / 10.2 / 7 ม. และระยะหย่อนเป็นค่าสมมติ) <b style="color:#c0262d">สาย 22 kV ที่ต้องรื้อ: แนวสาย ${routeG.userData.inRouteKm.toFixed(1)} กม. (${routeG.userData.inCctKm.toFixed(1)} กม.-วงจร) ${routeG.userData.redU.toLocaleString('th-TH')} ช่วง</b> จากสาย 22 kV ในข้อมูล GIS ตามแนวถนน แนวสาย ${routeG.userData.mvRouteKm.toFixed(1)} กม. (${routeG.userData.mvKm.toFixed(1)} กม.-วงจร) ${routeG.userData.mvSpans.toLocaleString('th-TH')} ช่วง
-      (ไม่นับแรงต่ำและ 115 kV; ความยาวนับเฉพาะส่วนที่อยู่ในแนวงานทาง หรือห่าง CL < ${f2(P.clr)} ม. หรือห่างเสาที่ต้องย้าย ≤ 3 ม.; แนวสาย = วงจรที่อยู่บนเสาเดียวกันนับครั้งเดียว (ห่างกัน < 1.5 ม.); ช่วง = ระหว่างจุดหักของสายใน GIS ซึ่งอาจไม่ใช่เสาทุกจุด ช่วงซ้ำนับครั้งเดียว ช่วงสีแดงทั้งช่วงถ้าปลายใดปลายหนึ่งเข้าเกณฑ์; ความยาวในแปลน ไม่รวมระยะหย่อน)` : 'สายต่อเสาที่อยู่ติดกันฝั่งเดียวกัน (ตีความจากลำดับเสา)'} ` +
+      `ถนนสร้างจากหน้าตัดในแบบ ทล.: เกาะกลาง 4.60 ม. ผิวจราจรฝั่งละ 7.00 ม. (2 × 3.50) ไหล่ทาง 2.50 ม. ช่วงที่ไม่มีแบบใช้ถนนเดิม 7.00 + ไหล่ 1.00 ม. <b>ค่าสมมติ:</b> คันทางสูง 0.60 ม. ลาด 1:2 พื้นเรียบ (ไม่มี DEM ทั้งแนว) เสาสูง 12 ม. ${window.GISL ? `แนวสายจาก PEA GIS ${routeG.userData.gisSpans.toLocaleString('th-TH')} ช่วง (สีตามแรงดัน: น้ำเงิน 115 kV, น้ำตาล 22 kV, เทา แรงต่ำ; ความสูงจุดยึด 18 / 10.2 / 7 ม. และระยะหย่อนเป็นค่าสมมติ) <b style="color:#c0262d">สาย 22 kV ที่ต้องรื้อ: แนวสาย ${routeG.userData.inRouteKm.toFixed(1)} กม. (${routeG.userData.inCctKm.toFixed(1)} กม.-วงจร) ${routeG.userData.redU.toLocaleString('th-TH')} ช่วง</b> จากสาย 22 kV ตามแนวถนน แนวสาย ${routeG.userData.mvRouteKm.toFixed(1)} กม. (${routeG.userData.mvKm.toFixed(1)} กม.-วงจร) ${routeG.userData.mvSpans.toLocaleString('th-TH')} ช่วง
+      (ไม่นับแรงต่ำและ 115 kV; เส้น GIS ใช้บอกว่าสายผ่านเสาต้นใด ความยาววัดเสาถึงเสา นับทั้งช่วงถ้าปลายใดปลายหนึ่งเป็นเสาที่ต้องย้าย; วงจรที่อยู่บนเสาคู่เดียวกันนับแนวสายครั้งเดียว; ช่วงที่ ทล. ไม่ได้สำรวจเสาใช้ตำแหน่งจาก GIS ซึ่งอาจคลาด; ไม่รวมระยะหย่อน)` : 'สายต่อเสาที่อยู่ติดกันฝั่งเดียวกัน (ตีความจากลำดับเสา)'} ` +
       (window.SATF ? `<br>อาคาร ${SATF.bldg.length.toLocaleString('th-TH')} หลัง และกลุ่มต้นไม้ ${SATF.tree.length.toLocaleString('th-TH')} กลุ่ม ตีกรอบด้วย AI จากภาพ Esri World Imagery ข้างละ 80 ม. จาก CL ไม่ใช่การสำรวจ อาจตกหล่นหรือผิด <b>ค่าสมมติ:</b> ผนังสูง 3–4 ม. หลังคาปั้นหยา สีอาคาร ต้นไม้ 1 ต้นต่อพื้นที่พุ่ม 45 ม.² สูง 5–9 ม. วางสุ่มในกรอบพุ่ม (ไม่ใช่ตำแหน่งต้นจริง) <b style="color:#c0262d">อาคารสีแดงโปร่ง ${SATCUT.near.bldg + SATCUT.far.bldg} หลัง</b> อยู่บนผิวทางตามแบบ (ถึงขอบไหล่ทาง) ต้องรื้อย้ายเพื่อสร้างถนน หรือเป็นจุดที่ AI ตีผิด (รถ เงา) และ<b style="color:#c0262d">ต้นไม้สีแดงโปร่ง ${(SATCUT.near.tree + SATCUT.far.tree).toLocaleString('th-TH')} ต้น</b>ที่ต้องตัด ต้องตรวจกับการสำรวจ Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community<br>` : '') +
-      `ดับเบิลคลิกเสาเพื่อดูรายละเอียด ตารางและ CSV ดูที่หน้า <a href="route.html">แนวทางทั้งโครงการ</a>`;
+      `ดับเบิลคลิกเสาเพื่อดูรายละเอียด ตารางรายต้นพร้อมพิกัดดูที่หน้า <a href="route.html">แนวทางทั้งโครงการ</a>`;
     document.getElementById('routeBoqCsv').onclick = () => saveCsv('ปริมาณงานรื้อย้าย_ทล222.csv',
-      [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ.map(r => r.map(s => String(s).replace(/&nbsp;/g, ' ').replace(/,/g, '').trim()))]);
+      [['รายการ', 'ปริมาณ', 'หน่วย', 'ที่มา'], ...BQ.map(r => r.map((s, i) => { s = String(s).replace(/&nbsp;/g, ' ').trim(); return i === 1 ? s.replace(/,/g, '') : s; }))]);
   }
   // ---- buildings / tree canopies traced from Esri imagery by segment-geospatial (tools/sat_segment.py); heights = ค่าสมมติ ----
   // Display only, all ค่าสมมติ: walls 3.0–4.0 m, hip roof rising 0.35 × the short side (max 2.5 m) with 0.4 m eaves, colours from common Thai houses;
@@ -1781,7 +1781,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     document.getElementById('routeDev').addEventListener('change', e => { const c = routeG.getObjectByName('gisd'); if (c) c.visible = e.target.checked; });
     document.getElementById('routeDevCsv').addEventListener('click', () => { const D = routeG.userData.dev || []; if (!D.length) return;
       saveCsv('อุปกรณ์ตัดตอนป้องกัน_ทล222.csv', [['ลำดับ', 'อุปกรณ์', 'ประเภทย่อยใน GIS', 'กม.', 'ฝั่ง', 'ห่าง CL (ม.)', `อยู่ในแนวงานทาง หรือห่าง CL < ${f2(P.clr)} ม.`, 'สถานะปกติ (GIS)', 'การควบคุม (GIS)', 'พิกัดกระแส (A)', 'พิกัดตัดกระแส (kA)'],
-        ...D.map((d, k) => [k + 1, DEVN[devGrp(d)], d.st || '', `${Math.floor(d.sta / 1000)}+${String(Math.round(d.sta % 1000)).padStart(3, '0')}`, d.off >= 0 ? 'RT.' : 'LT.',
+        ...D.map((d, k) => [k + 1, DEVN[devGrp(d)], d.st || '', `${staTxt(d.sta)}`, d.off >= 0 ? 'RT.' : 'LT.',
           Math.abs(d.off).toFixed(1), d.zone ? 'ใช่' : '', d.normal === 0 ? 'Open (ปกติเปิด)' : d.normal === 1 ? 'Close (ปกติปิด)' : d.normal ?? '', d.op, d.amp || '', d.ka || ''])]); });
     document.getElementById('routeGisx').addEventListener('change', e => { const c = routeG.getObjectByName('gisx'); if (c) c.visible = e.target.checked; });
   } else { document.getElementById('routeOn').disabled = true; document.getElementById('vroute').hidden = true; }
@@ -1880,7 +1880,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     if (routeG.visible && routeInst) { const h = ray.intersectObjects([routeInst, routeInstBad].filter(o => o && o.visible))[0];
       if (h && h.instanceId != null) { const p = routePts[h.object === routeInst ? h.instanceId : routeBad[h.instanceId]], CN = { bad: 'อยู่ในแนวงานทาง', warn: `ห่าง CL < ${f2(P.clr)} ม. (เกณฑ์ ทล.)`, ok: 'พ้นแนวงานทาง', none: 'ไม่มีแบบตรงนั้น' };
         if (routeG.userData.tag) routeG.remove(routeG.userData.tag);
-        routeG.userData.tag = put(routeG, `P${p.i} กม.${Math.floor(p.sta / 1000)}+${String(Math.round(p.sta % 1000)).padStart(3, '0')} ${p.off >= 0 ? 'RT.' : 'LT.'} ห่าง CL ${f2(Math.abs(p.off))} ม. ขอบงานทาง ${f2(p.edge ?? NaN)} ม. · ${CN[rCls(p)]}${p.gm ? ' · ' + gTxt(p) : ''}`,
+        routeG.userData.tag = put(routeG, `P${p.i} กม.${staTxt(p.sta)} ${p.off >= 0 ? 'RT.' : 'LT.'} ห่าง CL ${f2(Math.abs(p.off))} ม. ขอบงานทาง ${f2(p.edge ?? NaN)} ม. · ${CN[rCls(p)]}${p.gm ? ' · ' + gTxt(p) : ''}`,
           p.x, p.y + 13, p.z, rCls(p) === 'bad' ? BAD : rCls(p) === 'warn' ? WARN : NEW);
         views._rp = [[p.x - 28, p.y + 16, p.z + 24], [p.x, p.y + 5, p.z]]; go('_rp'); return; } }
     for (const hit of ray.intersectObjects(POLES, true)) { let o = hit.object; while (o && !(o.userData && o.userData.pole)) o = o.parent;
@@ -1944,8 +1944,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
       sec('งานรื้อถอน');
       it('รื้อถอนโครงสร้าง 115/22 kV เดิมฝั่งใต้ (หัวสะพาน)', '—', 1, 'ชุด', 'rm:t');
       it('รื้อสาย 115 kV เดิม 2 ช่วงข้างเสาที่ย้าย (3 เฟส × สายคู่)', '3-400A', m((Math.hypot(P115[1][0] - P115[0][0], P115[1][1] - P115[0][1]) + L115) * 6), 'ม.', 'rm:c115');
+      it('รื้อสาย 22 kV พาดใต้เดิม 2 ช่วงข้างเสาที่ย้าย', '3-185A', m((Math.hypot(P115[1][0] - P115[0][0], P115[1][1] - P115[0][1]) + L115) * 3), 'ม.', 'rm:c22u');
       sec('งานติดตั้ง');
-      asm('โครงสร้าง 115/22 kV ตำแหน่งใหม่ (แทนด้วย 5264A ไว้ก่อน)', '5264A', 1);
+      asm('โครงสร้าง 115/22 kV ตำแหน่งใหม่ (แทนด้วย 5264A เสาเดี่ยวไว้ก่อน; ของเดิมใน GIS เป็นเสาคู่ กฟข. ต้องกำหนดแบบ)', '5264A', 1);
       it('สาย 115 kV ใหม่ 2 ช่วง (3 เฟส × สายคู่)', '3-400A', m((sp[0].L + sp[1].L) * 6), 'ม.', 'c115');
       it('สาย 22 kV พาดใต้ใหม่ 2 ช่วง', '3-185A', m((sp[0].L + sp[1].L) * 3), 'ม.', 'c22u');
     }
@@ -1958,7 +1959,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const T = document.getElementById('boqT');
     document.querySelectorAll('#boqv [data-bm]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.bm === P.mode)));
     if (P.mode < 2 || P.mode === 6) { document.getElementById('boqTitle').textContent = 'ปริมาณงาน (BOQ)';
-      T.innerHTML = '<tr><td>เลือกขั้นที่ 3 หรือ 4 ด้านบนก่อน (ขั้นที่ 1–2 ยังไม่มีงานก่อสร้าง)</td></tr>'; document.getElementById('boqNote').textContent = ''; return; }
+      T.innerHTML = '<tr><td>เลือกขั้นที่มีงานก่อสร้างด้านบนก่อน (สภาพปัจจุบัน จุดขัดแย้ง และเครื่องเจาะ ไม่มีปริมาณงาน)</td></tr>'; document.getElementById('boqNote').textContent = ''; return; }
     document.getElementById('boqTitle').textContent = 'ปริมาณงาน (BOQ): ' + MODE_N[P.mode];
     const R = boqRows(); let no = 0;
     T.innerHTML = '<tr><th>ลำดับ</th><th>รายการ</th><th>แบบ / รหัสพัสดุ</th><th>จำนวน</th><th>หน่วย</th><th>ราคาต่อหน่วย (บาท)</th><th>รวม (บาท)</th></tr>' +
