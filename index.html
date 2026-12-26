@@ -20,29 +20,74 @@
   --bg: #121715; --panel: #1a201d; --fg: #e4ebe7; --muted: #95a39b; --line: #2e3833;
   --accent: #b48ce0; --ok: #57c486; --warn: #e5934d; --bad: #f06a6f; color-scheme: dark }
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); }
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100%; }
-.app.noside { grid-template-columns: minmax(0, 1fr); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); }
+.app { position: fixed; inset: 0; overflow: hidden; }
 .app.noside aside { display: none; }
-.drivehud { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
-  background: rgba(20, 24, 28, .78); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); }
-.drivehud[hidden] { display: none; }
-.drivehud b { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: center; }
-.drivehud button, .drivehud select { font: inherit; font-size: 13px; padding: 4px 9px; border-radius: 6px; border: 0; background: #f4f4f2; color: #222; cursor: pointer; }
-.drivehud small { opacity: .75; flex-basis: 100%; text-align: center; font-size: 12px; }
-.stage { position: relative; min-width: 0; min-height: 0; }
+.drivehud { position: absolute; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 22px); transform: translateX(-50%); z-index: 3; display: flex; align-items: center; padding: 4px; max-width: calc(100% - 24px); box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
+.drivehud[hidden], .views[hidden] { display: none; }
+.drivehud b { font-variant-numeric: tabular-nums; min-width: 6em; text-align: center; white-space: nowrap; flex: none; }
+.drivehud > * { flex: none; }
+.drivehud select { width: auto; }
+@media (max-width: 560px) { .app .views { gap: 0; } .app .views button { padding-inline: 8px; font-size: 14px; } .views .wide { display: none; }
+  .drivehud { flex-wrap: wrap; justify-content: center; width: max-content; } }
+/* หน้าเปิด: โชว์ฉาก 3D ล่าสุดเต็มจอ */
+.show { box-sizing: border-box; position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #14181c; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px;
+  padding: 24px max(20px, env(safe-area-inset-right, 0px)) max(28px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.show[hidden] { display: none; }
+.show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s; animation: showzoom 24s ease-in-out infinite alternate; }
+.show img.on { opacity: 1; }
+.show::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(12, 14, 18, .82)); pointer-events: none; }
+.show h2, .show p, .show nav { position: relative; z-index: 1; margin: 0; }
+.show h2 { font: 700 clamp(30px, 5vw, 52px)/1.15 var(--f-head); color: #fff; letter-spacing: 0; text-transform: none; text-wrap: balance; text-shadow: 0 2px 18px rgba(0, 0, 0, .45); }
+.show p { font-size: 14px; opacity: .9; }
+.show nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.show nav a, .show nav button { font: 600 17px/1.3 var(--f-body); box-sizing: border-box; min-height: 48px; padding: 12px 20px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .55); background: rgba(20, 24, 28, .6); color: #fff; text-decoration: none; cursor: pointer; }
+.show nav a { background: #fff; color: #2b1440; border-color: #fff; }
+.show nav :focus-visible { outline: 3px solid #f0b13c; outline-offset: 2px; }
+@keyframes showzoom { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .show img { animation: none; transition: none; } }
+@media (max-width: 600px) { .show nav > * { flex: 1 1 100%; text-align: center; } }
+.stage { position: absolute; inset: 0; }
 #c { display: block; width: 100%; height: 100%; touch-action: none; }
-.modes { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: 12px;
-  display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
-.modes button, .views button, .views select { pointer-events: auto; }
-.views select { font: 600 14px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 8px; border-radius: 6px; max-width: 260px; }
 button { font: 600 14px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--fg);
   padding: 6px 12px; border-radius: 6px; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.views { position: absolute; bottom: 12px; left: max(12px, env(safe-area-inset-left, 0px)); display: flex; gap: 6px; flex-wrap: wrap; }
-.views a { pointer-events: auto; font: 600 14px var(--f-body); border: 1px solid var(--accent); background: var(--accent); color: #fff;
-  padding: 6px 12px; border-radius: 6px; text-decoration: none; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ปุ่มบนภาพ 3D: พื้นเข้มโปร่งแบบเดียวกับหน้าเปิดและหน้าฉาก */
+.top { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.step, .tools, .views, .pop { background: rgba(20, 24, 28, .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 12px; color: #fff; }
+.step, .tools, .views { display: flex; padding: 4px; gap: 2px; }
+.top button, .views button, .pop button, .pop a, .pop select, .drivehud select { box-sizing: border-box; min-height: 44px; border: 0; background: none; color: #fff; border-radius: 9px; padding: 8px 14px; font: 600 15px/1.3 var(--f-body); text-decoration: none; }
+.pop select, .drivehud select { background: #2b3238; }
+.top button:hover, .views button:hover, .pop button:hover, .pop a:hover, .top button[aria-expanded="true"] { background: rgba(255, 255, 255, .14); }
+.top button[aria-pressed="true"], .views button[aria-pressed="true"], .modes button[aria-pressed="true"] { background: #fff; color: #2b1440; }
+.top :focus-visible, .views :focus-visible, .pop :focus-visible { outline: 3px solid #f0b13c; outline-offset: 0; }
+#stepBtn { min-width: 210px; text-align: center; }
+#stepBtn small { display: block; font-size: 12px; font-weight: 400; opacity: .75; }
+#stepPrev, #stepNext { font-size: 22px; padding: 4px 12px; }
+#stepPrev:disabled, #stepNext:disabled { opacity: .3; cursor: default; }
+.views { position: absolute; z-index: 2; bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 22px); left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
+.views button { white-space: nowrap; flex: none; }
+.pop { position: absolute; z-index: 4; top: calc(max(16px, env(safe-area-inset-top, 0px)) + 62px); padding: 8px; max-height: calc(100% - 170px); overflow: auto; box-sizing: border-box; background: rgba(20, 24, 28, .9); }
+#verdict { position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top, 0px)) + 64px); left: max(16px, env(safe-area-inset-left, 0px)); border: 0; border-radius: 9px; min-height: 36px; padding: 6px 14px; color: #fff; background: #a3480a; }
+#verdict.bad { background: #b81f28; }
+#verdict[hidden] { display: none; }
+.stamp { position: absolute; z-index: 1; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; font-size: 12px; line-height: 16px; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
+.pop[hidden] { display: none !important; }
+.pop.modes { left: max(16px, env(safe-area-inset-left, 0px)); display: grid; width: 300px; }
+.pop.modes button { text-align: left; }
+.pop.modes i { font-style: normal; opacity: .6; display: inline-block; width: 1.6em; }
+.pop.menu { right: max(16px, env(safe-area-inset-right, 0px)); width: 320px; max-width: calc(100% - 32px); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.pop.menu > [hidden] { display: none; }
+@media (pointer: fine) { .pop.menu button, .pop.menu a, .pop.menu select { min-height: 36px; padding-block: 5px; } }
+.pop { scrollbar-color: #777 transparent; }
+.pop.menu h3 { grid-column: 1 / -1; font: 400 13px var(--f-body); opacity: .7; margin: 8px 14px 2px; }
+.pop.menu button, .pop.menu a { text-align: left; }
+.pop.menu select { grid-column: 1 / -1; width: 100%; }
+.pop.menu [aria-pressed]::before { content: "○"; margin-right: 8px; opacity: .6; }
+.pop.menu [aria-pressed="true"] { background: none; }
+.pop.menu [aria-pressed="true"]::before { content: "●"; color: #f0b13c; opacity: 1; }
 #boqv { position: absolute; inset: 0; background: var(--bg); overflow: auto; padding: 56px 18px 24px; z-index: 5; }
 #boqv h2 { font: 700 18px var(--f-head); color: var(--fg); letter-spacing: 0; margin: 0 0 4px; }
 #boqv .lead { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
@@ -58,11 +103,16 @@ table.boq input { width: 104px; font: 500 13px var(--f-num); text-align: right; 
 table.boq tr.tot td { font-weight: 700; border-top: 2px solid var(--fg); }
 .boqbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .boqopen { width: 100%; margin-top: 8px; }
-.stamp { font: 12px var(--f-body); color: #33413a;
-  background: rgba(255,255,255,.82); padding: 4px 8px; border-radius: 4px; max-width: 60%; }
-aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
+aside { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(380px, 100%); box-sizing: border-box; background: var(--panel); box-shadow: 0 0 40px rgba(0, 0, 0, .35); overflow-y: auto;
   padding-block: 18px 28px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 18px; }
+  display: flex; flex-direction: column; gap: 14px; }
+aside > * { flex: none; }
+#sideOff { position: sticky; top: 0; align-self: flex-end; width: 44px; height: 44px; padding: 0; margin-bottom: -58px; z-index: 1; }
+aside > div:first-of-type { padding-right: 52px; }
+.status:not(.open) > :not(.big) { display: none; }
+aside details { border-top: 1px solid var(--line); }
+aside summary { font: 600 15px/1.4 var(--f-head); padding: 12px 0; cursor: pointer; }
+aside details[open] { padding-bottom: 12px; }
 h1 { font: 700 20px/1.3 var(--f-head); margin: 0; text-wrap: balance; }
 h2 { font: 600 13px var(--f-head); letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
 .sub { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
@@ -75,6 +125,7 @@ h2 { font: 600 13px var(--f-head); letter-spacing: .04em; color: var(--muted); m
 .field output { font: 500 14px var(--f-num); text-align: right; font-variant-numeric: tabular-nums; }
 .legend { display: grid; gap: 6px; font-size: 14px; }
 .legend span { display: inline-block; width: 22px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+#demBar span { width: auto; height: auto; margin: 0; }
 .note { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
 .note b { color: var(--warn); font-weight: 600; }
 .calc { display: grid; grid-template-columns: 1fr 120px; gap: 6px 10px; align-items: center; font-size: 14px; }
@@ -87,9 +138,9 @@ h2 { font: 600 13px var(--f-head); letter-spacing: .04em; color: var(--muted); m
 dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 13.5px; }
 dt { color: var(--muted); } dd { margin: 0; }
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; }
-  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
-  .stamp { display: none; }
+  aside { top: auto; width: 100%; height: 72%; border-radius: 16px 16px 0 0; }
+  .top { gap: 6px; left: 8px; right: 8px; } #stepBtn { min-width: 0; padding: 6px 4px; } #stepPrev, #stepNext { padding: 4px 8px; } .tools button { padding: 8px 9px; }
+  .pop.modes { left: 8px; } .pop.menu { right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 table.ph { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
@@ -104,43 +155,86 @@ table.ph th { color: var(--muted); font-weight: 600; }
 </style>
 
 
-<div class="app">
+<section class="show" id="show" aria-label="ฉาก 3D ล่าสุด">
+  <img class="on" src="assets/show_bridge.jpg" alt="ภาพ 3D สะพาน กม.6+085 กับเสา H-Frame 22 kV และเสา 115 kV ยามเย็น">
+  <img src="assets/show_road.jpg" alt="ภาพ 3D งานขยายถนน ทล.222 กับเสาคู่ 115 kV ยามเย็น">
+  <h2>รื้อย้ายเสาไฟฟ้า ทล.222</h2>
+  <nav><a href="showcase/bridge/index.html">ชมฉากสะพาน 3D</a><a href="showcase/road/index.html">ชมฉากขยายถนน 3D</a><button id="showOff">เข้าโมเดลงาน</button></nav>
+  <p>ภาพจำลอง 3D ตำแหน่งและขนาดประมาณจากภาพถ่าย (ค่าสมมติ)</p>
+</section>
+<script>{
+  const s = document.getElementById('show'), im = s.querySelectorAll('img'), pick = i => im.forEach((e, k) => e.classList.toggle('on', k === i));
+  const open = v => { s.hidden = !v; for (const e of document.querySelectorAll('.app')) e.inert = v; (v ? s.querySelector('nav a') : document.getElementById('v3d'))?.focus({ preventScroll: true }); };
+  let i = 0, hold = false; setInterval(() => { if (!s.hidden && !hold) pick(i = 1 - i); }, 7000);
+  s.querySelectorAll('nav a').forEach((a, k) => { for (const t of ['pointerenter', 'focus']) a.addEventListener(t, () => { hold = t === 'pointerenter'; pick(i = k); }); a.addEventListener('pointerleave', () => { hold = false; }); });
+  document.addEventListener('DOMContentLoaded', () => { document.querySelector('.app').inert = !s.hidden; document.getElementById('showOn').onclick = () => open(true); });
+  const off = document.getElementById('showOff'); let go;
+  window.__enter = Promise.all([new Promise(f => { go = f; }), new Promise(f => addEventListener('DOMContentLoaded', f))]);
+  // ภาพหน้าเปิดขึ้นครบแล้ว: สร้างโมเดลไว้ก่อนทีละช่วง (breathe) กดเข้าเมื่อไรก็พร้อม ถ้ากดก่อนก็ทำต่อรวดเดียว
+  let hurry = false; window.__breathe = () => hurry || new Promise(f => setTimeout(f, 40));
+  addEventListener('load', () => setTimeout(go, 600));
+  addEventListener('unhandledrejection', () => { window.__failed = true; });
+  const enter = () => {
+    hurry = true;
+    if (window.__ready) return open(false);
+    off.textContent = 'กำลังเปิดโมเดลงาน…'; off.disabled = true;
+    const done = () => { clearInterval(t); off.textContent = 'เข้าโมเดลงาน'; off.disabled = false; open(false); };
+    const t = setInterval(() => { if (window.__ready || window.__failed) done(); }, 30);       // โมเดลเปิดไม่ได้: ให้เห็นหน้าหลัก ไม่ค้างที่หน้าเปิด
+    requestAnimationFrame(() => setTimeout(go, 50));
+  };
+  off.onclick = enter;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !s.hidden && !off.disabled) enter(); });
+}</script>
+<div class="app noside">
   <div class="stage">
     <canvas id="c" aria-label="โมเดล 3 มิติ สะพานคู่ตามแบบ ทล. และแนวเสาไฟฟ้า ทล.222 กม.6+085"></canvas>
-    <div class="modes" role="group" aria-label="ขั้นตอน">
-      <button id="m0" data-mode="0">1 สภาพปัจจุบัน</button>
-      <button id="m1" data-mode="1" aria-pressed="true">2 สะพานใหม่ตามแบบ ทล. (จุดขัดแย้ง)</button>
-      <button id="m2" data-mode="2">3 แผนงาน 22 kV (H-Frame เดิม)</button>
-      <button id="m3" data-mode="3">4 ทางเลือก: ย้ายเสา 115 kV ฝั่งใต้</button>
-      <button id="m4" data-mode="4">5 ตัด DE วงจรล่าง H-Frame</button>
-      <button id="m5" data-mode="5">6 จัดเฟส ACSR ใหม่ (เสนอ)</button>
-      <button id="m6" data-mode="6">7 เครื่องเจาะเสาเข็ม</button>
-      <button id="m7" data-mode="7">8 TAC เกาะสะพานทั้งสองฝั่ง</button>
-      <div class="stamp">แบบร่างเพื่อประสานงาน สะพานตามแบบ ทล. (ได้รับ 19 พ.ย. 2569) ค่าที่ไม่มีในแบบเป็นค่าสมมติ ยังไม่ใช่แบบก่อสร้าง</div>
+    <div class="top">
+      <div class="step">
+        <button id="stepPrev" aria-label="ขั้นก่อนหน้า">‹</button>
+        <button id="stepBtn" data-pop="modes" aria-expanded="false"><small id="stepNo"></small><b id="stepName"></b></button>
+        <button id="stepNext" aria-label="ขั้นถัดไป">›</button>
+      </div>
+      <div class="tools"><button id="sideOn" aria-pressed="false">ข้อมูล</button><button data-pop="menu" aria-expanded="false">เมนู</button></div>
     </div>
-    <div class="views" role="group" aria-label="มุมมอง">
-      <button id="v3d">มุม 3D</button>
+    <button id="verdict" hidden></button>
+    <div class="pop modes" id="modes" role="group" aria-label="ขั้นตอน" hidden>
+      <button id="m0" data-mode="0"><i>1</i>สภาพปัจจุบัน</button>
+      <button id="m1" data-mode="1"><i>2</i>สะพานใหม่ จุดที่ติดเสา</button>
+      <button id="m2" data-mode="2"><i>3</i>แผนงาน 22 kV</button>
+      <button id="m3" data-mode="3"><i>4</i>ย้ายเสา 115 kV ฝั่งใต้</button>
+      <button id="m4" data-mode="4"><i>5</i>ตัดวงจรล่าง H-Frame</button>
+      <button id="m5" data-mode="5"><i>6</i>จัดเฟส ACSR ใหม่ (เสนอ)</button>
+      <button id="m6" data-mode="6"><i>7</i>เครื่องเจาะเสาเข็ม</button>
+      <button id="m7" data-mode="7"><i>8</i>TAC เกาะสะพาน</button>
+    </div>
+    <div class="pop menu" id="menu" hidden>
+      <h3>มุมอื่น</h3>
       <button id="vtop">มุมบน</button>
-      <button id="vsat">ดาวเทียม</button>
-      <button id="vroute">ทั้งแนวถนน</button>
-      <button id="driveOn" aria-pressed="false" title="กล้องวิ่งไปตามแนวถนนที่ระดับสายตาคนขับ (ลากเมาส์เพื่อมองรอบ)">ขับรถสำรวจ</button>
-      <select id="kmGo" aria-label="ไปที่ กม." hidden></select>
-      <button id="lblOn" aria-pressed="true" title="เปิด/ปิดป้ายชื่อในโมเดล">ป้ายชื่อ</button>
-      <button id="sideOn" aria-pressed="true" title="ซ่อน/แสดงแถบข้อมูลด้านขวา ให้โมเดลเต็มจอ">แถบข้าง</button>
-      <button id="bldgOn" aria-pressed="true" title="เปิด/ปิดอาคารและบ้านเรือนทั้งหมด (รวมหลังที่ต้องรื้อสีแดง) ทุกมุมมอง">อาคาร</button>
-      <button id="treeOn" aria-pressed="true" title="เปิด/ปิดต้นไม้ทั้งหมด (ทั้งต้นที่ต้องตัดสีแดง) ทุกมุมมอง">ต้นไม้</button>
-      <button id="prettyOn" aria-pressed="false" title="วัสดุ PBR แสงสะท้อนจากท้องฟ้า เงานุ่ม (ปิดถ้าเครื่องช้า)">โหมดสวย</button>
-      <button id="vroad">มองตามถนน</button>
       <button id="vside">มองข้ามห้วย</button>
       <button id="v22">มองแนว 22 kV</button>
-      <button id="vunder">ใต้สะพาน</button>
+      <button id="vsat">ดาวเทียม</button>
+      <button id="vroute">ทั้งแนวถนน</button>
       <button id="vrig" hidden>เครื่องเจาะ</button>
       <button id="vdeS" hidden>H-Frame ใต้ (วงจรล่าง)</button>
       <button id="vdeN" hidden>H-Frame เหนือ (วงจรล่าง)</button>
       <select id="poleSel" aria-label="ซูมไปที่หัวเสา" title="หรือดับเบิลคลิกที่เสาในโมเดล"><option value="">ซูมหัวเสา…</option></select>
+      <select id="kmGo" aria-label="ไปที่ กม." hidden></select>
+      <h3>แสดง / ซ่อน</h3>
+      <button id="lblOn" aria-pressed="false" title="เปิด/ปิดป้ายชื่อในโมเดล">ป้ายชื่อ</button>
+      <button id="bldgOn" aria-pressed="true" title="เปิด/ปิดอาคารและบ้านเรือนทั้งหมด (รวมหลังที่ต้องรื้อสีแดง) ทุกมุมมอง">อาคาร</button>
+      <button id="treeOn" aria-pressed="true" title="เปิด/ปิดต้นไม้ทั้งหมด (ทั้งต้นที่ต้องตัดสีแดง) ทุกมุมมอง">ต้นไม้</button>
+      <button id="prettyOn" aria-pressed="false" title="วัสดุ PBR แสงสะท้อนจากท้องฟ้า เงานุ่ม (ปิดถ้าเครื่องช้า)">โหมดสวย</button>
+      <h3>ไปหน้าอื่น</h3>
+      <button id="showOn" title="กลับไปหน้าเปิดที่โชว์ฉาก 3D ล่าสุด">โชว์ฉาก 3D</button>
       <a href="parts.html">ชุดอุปกรณ์ตามแบบ</a>
       <a href="route.html">แนวทางทั้งโครงการ</a>
+      <a href="https://claude.ai/artifact/X1pg2mHXCrDSHprFMg3F9n" target="_blank" rel="noopener" title="เทียบภาพถ่ายจริงกับโมเดล 3D (เปิดแท็บใหม่)">ภาพจริงเทียบ 3D: สะพาน</a>
+      <a href="https://claude.ai/artifact/KUTjirLn4ZdVctXnx8eF7f" target="_blank" rel="noopener" title="เทียบภาพโดรนกับโมเดล 3D (เปิดแท็บใหม่)">ภาพจริงเทียบ 3D: ขยายถนน</a>
     </div>
+    <div class="views" role="group" aria-label="มุมมอง">
+      <button id="v3d">มุมกว้าง</button><button id="vroad">ระดับถนน</button><button id="vdet">หัวเสา<span class="wide"> 115 kV</span></button><button id="vunder">ใต้สะพาน</button><button id="driveOn" aria-pressed="false" title="กล้องวิ่งไปตามแนวถนนที่ระดับสายตาคนขับ (ลากเมาส์เพื่อมองรอบ)">ขับรถ</button>
+    </div>
+    <p class="stamp" id="stamp">แบบร่าง มีค่าสมมติ ยังไม่ใช่แบบก่อสร้าง</p>
     <div id="boqv" hidden>
       <h2 id="boqTitle">ปริมาณงาน (BOQ)</h2>
       <p class="lead">นับจากรูปทรงในโมเดลของขั้นที่เลือก รายการวัสดุย่อยคัดจากบัญชีวัสดุในแบบมาตรฐาน กฟภ. ตามเลขแบบ ราคาให้กรอกเอง เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
@@ -153,17 +247,19 @@ table.ph th { color: var(--muted); font-weight: 600; }
     </div>
   </div>
 
-  <aside>
+  <aside aria-label="ข้อมูลและค่าปรับ">
+    <button id="sideOff" aria-label="ปิดแถบข้อมูล">✕</button>
     <div>
       <h1>รื้อย้ายเสาไฟฟ้า ทล.222 กม.6+085</h1>
       <p class="sub">ตอนเดื่อศรีคันไชย - หนองแวง สะพาน คสล. 2 แห่ง (LT., RT.) กฟส.พังโคน ประสาน ศูนย์สร้างและบูรณะสะพานที่ 2 (ขอนแก่น)</p>
     </div>
 
     <div class="status" id="status" aria-live="polite"></div>
+    <button class="boqopen" id="statMore" aria-expanded="false">ดูผลตรวจทั้งหมด</button>
     <button class="boqopen" id="boqOpen">ปริมาณงานขั้นนี้ (BOQ)</button>
 
-    <section>
-      <h2>ค่าจากแบบ ทล. (ไม่ปรับ)</h2>
+    <details>
+      <summary>ค่าจากแบบ ทล. (ไม่ปรับ)</summary>
       <dl>
         <dt>สะพานใหม่</dt><dd>สะพานคู่ PC Box Beam 7 × 20.00 = 140 ม. (กม.6+015 ถึง 6+155) ก่อสร้าง 2 Stage</dd>
         <dt>ความกว้าง</dt><dd>ต่อสะพาน: ทางเท้า 1.50 + ผิวจราจร 11.00 + ขอบทาง 0.50 ม.</dd>
@@ -175,10 +271,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <dt>สะพานเดิม</dt><dd>Plank girder 15 × 10 = 150 ม. ผิวจราจร 8.00 ทางเท้า 1.50 ม. รื้อออก</dd>
       </dl>
       <p class="note" style="margin-top:8px">แกน: along วัดจากกึ่งกลางสะพาน (+ ไปทิศเหนือ อ.วานรนิวาส) offset ตั้งฉาก (+ ตะวันตก ฝั่ง 115 kV) ระดับดินใต้สะพานตามรูปตัดตามยาว 31 จุด ทุก 5 ม. (along −73 ถึง +77 วัดตำแหน่งจากภาพแบบ) จำนวนช่อง Box Beam ความลึกคาน/พื้น ขนาดคานรัดหัวเสา ความยาวเข็ม และรูปราว เป็นค่าสมมติเพื่อภาพเท่านั้น</p>
-    </section>
+    </details>
 
-    <section>
-      <h2>ค่าสมมติ (ปรับได้)</h2>
+    <details>
+      <summary>ค่าสมมติ (ปรับได้)</summary>
       <div class="field"><label for="row">R.O.W. ความกว้างเขตทางทั้งหมด (เดิม 30 ม. จาก DWG สำรวจ ทล.)</label><output id="rowo"></output>
         <input id="row" type="range" min="20" max="80" step="1" value="30"></div>
       <div class="field"><label for="low">L.O.W. ห่างขอบทาง/ขอบสะพานใหม่ (รอแขวงทางหลวง)</label><output id="lowo"></output>
@@ -192,10 +288,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label for="v115">เกณฑ์ระยะดิ่ง 115 kV เหนือผิวทาง (ม.)</label><input id="v115" type="number" step="0.1" value="9">
         <p class="assume">ตามคำแนะนำแบบมาตรฐานการก่อสร้างสายส่ง 115 kV ตาราง 6-2 (แบบ SA2-015/45017): ข้ามทางหลวง 9.00 ม. (ใช้ค่านี้ เพราะ ทล.222 เป็นทางหลวง) เหนือถนนทั่วไป 7.50 ม. ระยะทางราบถึงสะพานที่มียานพาหนะ 2.30 ม. (ตาราง 6-1) วัดที่ระยะหย่อนสุดท้ายสูงสุด</p>
       </div>
-    </section>
+    </details>
 
-    <section>
-      <h2>แผนงาน 22 kV ฝั่ง RT. (ค่าสมมติ ปรับได้)</h2>
+    <details>
+      <summary>แผนงาน 22 kV ฝั่ง RT. (ค่าสมมติ ปรับได้)</summary>
       <div class="calc">
         <label for="hTop">ความสูงจุดยึดวงจรบน ACSR เหนือดิน (ม.)</label><input id="hTop" type="number" step="0.05" value="13.85">
         <label for="hLow">ความสูงจุดยึดวงจรล่าง (SAC เดิม) (ม.)</label><input id="hLow" type="number" step="0.05" value="12.25">
@@ -206,10 +302,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <p class="assume">ค่าสมมติทั้งหมด: ความสูงตั้งต้นจากแบบ 2221 (คอนบน 13.85 ม.) วงจรล่าง 1.60 ม. ใต้คอนบน ตำแหน่งทางราบวัดจากกึ่งกลาง H-Frame (+ ออกจากถนน) ระยะหย่อน ACSR 5.14 ม. = ค่าที่ 75 °C เมื่อขึงตึงที่สุดตามเกณฑ์แรงดึง (calc/check_22kv.py) สายเดิมจริงอาจหย่อนกว่านี้ SAC ใช้ค่าเดียวกันเพราะไม่มีข้อมูล ต้องวัดจริงในการสำรวจร่วม</p>
       </div>
       <p class="note">เกณฑ์ 22 kV (คู่มือการก่อสร้างระบบจำหน่ายแรงสูงเคเบิลอากาศ 22/33 kV ตาราง 8.1, 8.2, 8.8 แบบ SA2-015/45017): ระยะดิ่งเหนือผิวทาง สายเปลือย 6.10 ม. (7.50 ม.) SAC 6.10 TAC 5.10 · ระยะราบถึงสะพานที่มียานพาหนะ สายเปลือย 1.80 PIC 1.50 SAC 0.90 TAC 0.60 ม. · ใต้สะพาน: สายเปลือยห้าม SAC 2.00 TAC 0.15 ม. · สายถึงคอน 0.14 ถึงผิวเสา 0.20 ม. (ตาราง 8.12)</p>
-    </section>
+    </details>
 
-    <section id="secWind">
-      <h2>จำลองแรงลม (ภาพเคลื่อนไหว)</h2>
+    <details id="secWind">
+      <summary>จำลองแรงลม (ภาพเคลื่อนไหว)</summary>
       <div class="calc">
         <label for="wDir">ทิศลม</label><select id="wDir"><option value="-1" selected>พัดจากทิศตะวันออก (ดันสาย 22 kV เข้าหาสะพาน)</option><option value="1">พัดจากทิศตะวันตก (ดันสาย 115 kV เข้าหาสะพาน)</option></select>
         <label for="wMax">ลมกระโชกสูงสุด (% ของแรงลมออกแบบ)</label><input id="wMax" type="number" step="10" value="100">
@@ -220,19 +316,19 @@ table.ph th { color: var(--muted); font-weight: 600; }
       </div>
       <button id="wRun" style="width:100%;margin-top:6px">▶ เริ่มจำลองแรงลม</button>
       <div id="wOut" style="font-size:12.5px;margin-top:6px"></div>
-    </section>
+    </details>
 
-    <section id="secShift">
-      <h2>ขยับแนวเสา (offset จากแนวเดิม)</h2>
+    <details id="secShift">
+      <summary>ขยับแนวเสา (offset จากแนวเดิม)</summary>
       <div class="field"><label for="s115">แนว 115 kV ขยับออกจากถนน (ทิศตะวันตก)</label><output id="s115o"></output>
         <input id="s115" type="range" min="-5" max="25" step="0.5" value="0"></div>
       <div class="field"><label for="s22">แนว 22 kV H-Frame ขยับออกจากถนน (ทิศตะวันออก)</label><output id="s22o"></output>
         <input id="s22" type="range" min="-5" max="25" step="0.5" value="0"></div>
       <p class="note" style="margin:0">ขยับทั้งแนวขนานเดิม (ทุกต้นในโมเดลเท่ากัน) ค่าลบ = เข้าหาถนน ผลตรวจอยู่ในแถบสถานะขั้นที่ 2 หัวข้อ "ขยับแนวเสา"</p>
-    </section>
+    </details>
 
-    <section id="secRig">
-      <h2>เครื่องเจาะเสาเข็ม (ขั้นที่ 7)</h2>
+    <details id="secRig">
+      <summary>เครื่องเจาะเสาเข็ม (ขั้นที่ 7)</summary>
       <div class="field"><label for="rigH">ความสูงเครื่องเจาะจากพื้น (ม.)</label><output id="rigHo"></output>
         <input id="rigH" type="range" min="6" max="32" step="0.5" value="18"></div>
       <div class="calc">
@@ -242,10 +338,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <p class="assume">ค่าตั้งต้น 18.0 ม. คือความสูงสูงสุดของเครื่องตัวอย่าง BAUER BG 15 H ตามโบรชัวร์ผู้ผลิต ไม่ใช่เครื่องที่ผู้รับจ้างจะใช้ ให้แก้ตามเครื่องจริง ระยะปลอดภัยตั้งต้นตาม OSHA 29 CFR 1926.1408 Table A (สหรัฐฯ): ≤ 50 kV 10 ft = 3.05 ม., 50–200 kV 15 ft = 4.57 ม. ยังไม่ใช่เกณฑ์ไทย ให้แก้ตามกฎกระทรวงหรือข้อกำหนด กฟภ. เมื่อได้ค่า</p>
       </div>
       <p class="note">วางเสาเจาะ (mast) ตั้งตรงเหนือเข็มต้นนอกสุดด้านที่ติดแนวสาย (แบบ ทล.: ตอม่อกลาง 7 ต้น @ 1.78 ม. ริมฝั่ง 9 ต้น @ 1.54 ม.) ตั้งบนระดับดินตามรูปตัดตามยาว ใช้สายตามสภาพปัจจุบันก่อนย้าย ระยะวัดจากแกนเสาเจาะ ไม่รวมความกว้างเสาเจาะ การเอียง และสายแกว่ง</p>
-    </section>
+    </details>
 
-    <section id="secArr">
-      <h2>จัดเฟส ACSR ใหม่ (ขั้นที่ 6)</h2>
+    <details id="secArr">
+      <summary>จัดเฟส ACSR ใหม่ (ขั้นที่ 6)</summary>
       <p class="note" style="border:0;padding:0;margin:0 0 8px">ระบบลองทุกแบบของการวาง ACSR 3 เฟสลงตำแหน่งลูกถ้วยวงจรบนและวงจรล่าง (SAC เดิม) ที่กรอกไว้ด้านบน แต่ละปลายเลือกตำแหน่งต่างกันได้ แล้วเลือกแบบที่มีเฟสพ้นแนวสะพานมากที่สุด (ไม่อยู่เหนือพื้นสะพานและห่างขอบ ≥ 1.80 ม.) รองลงมาคือช่วงที่อยู่เหนือพื้นสั้นที่สุด และระยะห่างระหว่างเฟสมากที่สุด</p>
       <div class="calc">
         <label for="x3On">เพิ่มตำแหน่งลูกถ้วยที่ H-Frame ฝั่งเหนือ</label><input id="x3On" type="checkbox" style="width:auto;justify-self:end">
@@ -254,10 +350,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label for="sepMin">ระยะห่างระหว่างเฟสขั้นต่ำ (ม.)</label><input id="sepMin" type="number" step="0.1" value="1.4">
         <p class="assume">ระยะห่างเฟสขั้นต่ำ 1.40 ม. = ระยะดิ่งระหว่างวงจร 22 kV บนเสาเดียวกัน ตามคู่มือ 22/33 kV ตาราง 8.11 (คำแนะนำ 115 kV ตาราง 6-4 ใช้ 1.30 ม.) ระยะห่างเฟสทางราบขั้นต่ำ 0.453 ม. (ตาราง 8.13) ตำแหน่งลูกถ้วยเพิ่ม +3.5 ม. สูง 10.65 ม. เป็นค่าสมมติ (คอนชั้นที่ 3 ต้องออกแบบตามแบบมาตรฐาน) ตรวจระยะสายถึงผิวเสา 0.20 ม. ด้วย</p>
       </div>
-    </section>
+    </details>
 
-    <section id="secTac">
-      <h2>TAC เกาะสะพานทั้งสองฝั่ง (ขั้นที่ 8)</h2>
+    <details id="secTac">
+      <summary>TAC เกาะสะพานทั้งสองฝั่ง (ขั้นที่ 8)</summary>
       <p class="note" style="border:0;padding:0;margin:0 0 8px">เปลี่ยนสาย 22 kV ช่วงข้ามเป็นสายเคเบิลอากาศ (TAC) ยึดด้านนอกคาน Box Beam ตัวริมนอกของสะพานแต่ละฝั่ง ตามแบบ 2326 (SA2-015/52008) มีเสาเปลี่ยนชนิดสาย 2314A (SA2-015/51003) ที่หัวสะพานทั้งสองด้าน RT. รับวงจร H-Frame, LT. รับ 22 kV ที่พาดใต้ 115 kV สาย 115 kV ไม่เปลี่ยน</p>
       <div class="calc">
         <label for="tacN">จำนวนวงจรฝั่ง RT. (1 = ตัด DE วงจรล่าง)</label><input id="tacN" type="number" min="1" max="2" step="1" value="1">
@@ -271,19 +367,19 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label for="tacAnc">กำลังพุกเคมี M10 (กก./ตัว)</label><input id="tacAnc" type="number" step="10" value="800">
         <p class="assume">จากแบบ: จุดยึดห่างไม่เกิน 10 ม. (บนคานขวางได้ 30 ม.) ช่วงแรก/สุดท้ายใช้ 2 ชุด ระยะหย่อน 0.3 ม. สายต้องไม่ต่ำกว่าท้องคาน ป้ายเตือนทุก ≤ 30 ม. (2326) น้ำหนัก 6.85 กก./ม. และขนาดสายภายนอกประมาณ 10.5 ซม. (2331 หมายเหตุ 1) แคล้มป์ SBT ประมาณ 10 กก. (2332/2333) พุกเคมี M10 ≥ 800 กก. ฝั่งละไม่เกิน 2 วงจร (9508) ผู้รับจ้างต้องส่งรายการคำนวณให้ กฟภ. และต้องได้รับอนุญาตจากเจ้าของสะพาน (2326 ข้อ 10–11) <b>ค่าสมมติ:</b> ระดับจุดยึด −0.35 ม. ตำแหน่งเสา 2314A (ห่างตอม่อริม 5 ม. ข้างแผ่นพื้นทางเข้า ห่างขอบทาง 2.0 ม. และไม่ใกล้กว่าแนวจุดยึด + 0.3 ม. วงจรที่ 2 ห่างออกไปอีก 2.5 ม.) วงจรที่ 2 ยึดต่ำลง 0.30 ม. พื้นสะพานถือว่าระดับ 100.000 ตลอดช่วง</p>
       </div>
-    </section>
+    </details>
 
-    <section id="secMove">
-      <h2>ทางเลือกย้ายเสา 115 kV ฝั่งใต้ (ค่าสมมติ)</h2>
+    <details id="secMove">
+      <summary>ทางเลือกย้ายเสา 115 kV ฝั่งใต้ (ค่าสมมติ)</summary>
       <div class="calc">
         <label for="mvA">ตำแหน่งใหม่ along (ม.)</label><input id="mvA" type="number" step="0.5" value="-90">
         <label for="mvO">ตำแหน่งใหม่ offset (ม.)</label><input id="mvO" type="number" step="0.5" value="18">
         <p class="assume">ค่าสมมติ: ตำแหน่งตั้งต้นเพื่อคุยกับ กฟข. (ผู้ออกแบบ 115 kV) ยังไม่ใช่ตำแหน่งที่ออกแบบ</p>
       </div>
-    </section>
+    </details>
 
-    <section>
-      <h2>ระยะหย่อนสาย 115 kV (สายคู่ 2 × 400 ตร.มม.)</h2>
+    <details>
+      <summary>ระยะหย่อนสาย 115 kV (สายคู่ 2 × 400 ตร.มม.)</summary>
       <div class="calc">
         <label for="cw">น้ำหนักสาย (กก./ม.)</label><input id="cw" type="number" step="0.001" value="1.075">
         <label for="ca">พื้นที่หน้าตัด (ตร.มม.)</label><input id="ca" type="number" step="1" value="400">
@@ -299,10 +395,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
       </div>
       <table class="res" id="res"></table>
       <p class="note" style="margin-top:10px"><b>ที่มา:</b> น้ำหนักสาย 1.075 กก./ม. และเกณฑ์แรงดึง %UTS จากเทคนิคการก่อสร้างสายส่ง 115 kV และคู่มือข้ามแม่น้ำหรือถนน (ใช้เกณฑ์หลัง 10 ปี 40% / 20%) ถ้าเว้นช่องแรงดึงไว้ ระบบหาแรงดึงสูงสุดที่ผ่านเกณฑ์ให้เอง E, สัมประสิทธิ์ขยายตัว, เส้นผ่านศูนย์กลาง, UTS และอุณหภูมิ เป็นค่าตัวอย่างสายอลูมิเนียม 400 ตร.มม. ทั่วไป (ค่าสมมติ) ระยะหย่อนคิดต่อเส้น สายคู่ในมัดเดียวกันหย่อนเท่ากัน</p>
-    </section>
+    </details>
 
-    <section>
-      <h2>สัญลักษณ์</h2>
+    <details>
+      <summary>สัญลักษณ์</summary>
       <div class="legend">
         <div><span style="background:#8e9590"></span>ถนนและสะพานเดิม (ค่าสมมติ)</div>
         <div><span style="background:#cfccc2"></span>สะพานคู่ใหม่ตามแบบ ทล.</div>
@@ -331,37 +427,42 @@ table.ph th { color: var(--muted); font-weight: 600; }
         <label><input type="checkbox" id="demOn"> <span style="background:linear-gradient(90deg,#a7c98a,#ece0ae,#cfa784)"></span>ภูมิประเทศ Copernicus DEM 30 ม. (เส้นชั้นความสูง 1 ม.)</label>
         <div class="calc" id="demBox" hidden><label for="demOff">ปรับระดับ DEM ให้ตรงแบบ ทล. (ม.)</label><input id="demOff" type="number" step="0.1" value="-65.4">
           <div id="demBar" style="grid-column:1/-1;font:12px var(--f-num);color:var(--muted)"></div><p class="assume" id="demNote"></p></div>
-        <label><input type="checkbox" id="hwlOn" checked> <span style="background:#5f8fa8"></span>ระดับน้ำสูงสุด H.W.L. 97.300</label>
+        <label><input type="checkbox" id="hwlOn"> <span style="background:#5f8fa8"></span>ระดับน้ำสูงสุด H.W.L. 97.300</label>
         <label><input type="checkbox" id="gisOn"> <span style="background:#d4a017"></span>ตำแหน่งเสาและสายตาม PEA GIS</label>
       </div>
       <p class="note" id="gisNote" hidden><b>PEA GIS (ดึง 14 พ.ย. 2569):</b> ระยะวัดตามแนวถนนจาก กม.6+085 โดยไม่เลื่อน ตรงกับแปลน ทล. ภายใน 2–4 ม. ใส่เฉพาะระยะ ความสูง และขนาดสาย ความสูงสายใน GIS ไม่มี จึงวาดที่ระดับคงที่</p>
-    </section>
+    </details>
 
-    <section>
-      <h2>ข้อมูลโครงการ</h2>
+    <details>
+      <summary>ข้อมูลโครงการ</summary>
       <dl>
         <dt>พิกัด</dt><dd style="font-family:var(--f-num)">N 17.442615 E 103.727626</dd>
         <dt>งบประมาณ</dt><dd>40,000,000 บาท (ปีงบ 2570)</dd>
         <dt>หนังสือ ทล.</dt><dd>ลว. 19 ต.ค. 2569 (รับเลข 6043)</dd>
       </dl>
-    </section>
+    </details>
 
     <p class="note"><b>ที่มา:</b> ตำแหน่งเสา 115 kV และ 22 kV จากแปลนตำแหน่งเสาไฟฟ้าในแบบ ทล. (DWG) 115 kV เป็นวงจรเดี่ยว สายคู่ 2 × 400 ตร.มม. (หัวเสา SD-TG-3 แบบ 5264A ความสูงตามแบบ) ทิศคอนหัวเสา 115 kV (ยื่นเข้าหาถนน) และความสูงจุดยึดสาย 22 kV เป็นค่าสมมติ ตำแหน่งและระดับสะพานเดิมเป็นค่าสมมติ (แบบบอกเพียงชนิดและความยาว) ลากเพื่อหมุน คลิกขวาเพื่อเลื่อนภาพ หมุนล้อเพื่อซูม</p>
+    <p class="note">แบบร่างเพื่อประสานงาน สะพานตามแบบ ทล. (ได้รับ 19 พ.ย. 2569) ค่าที่ไม่มีในแบบเป็นค่าสมมติ ยังไม่ใช่แบบก่อสร้าง</p>
   </aside>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="assets/pea_parts.js"></script>
-<script src="assets/doh_bridge.js"></script>
-<script src="assets/route_data.js"></script>
-<script src="assets/gis_match.js"></script>
-<script src="assets/gis_lines.js"></script>
-<script src="assets/gis_dev.js"></script>
-<script src="assets/sat_feat.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script defer src="assets/look.js"></script>
+<script defer src="assets/unpack_glb.js"></script>
+<script defer src="assets/pea_parts.js"></script>
+<script defer src="assets/doh_bridge.js"></script>
+<script defer src="assets/route_data.js"></script>
+<script defer src="assets/gis_match.js"></script>
+<script defer src="assets/gis_lines.js"></script>
+<script defer src="assets/gis_dev.js"></script>
+<script defer src="assets/sat_feat.js"></script>
 <script>
 (async function () {
+  const breathe = window.__breathe;
+  await window.__enter;                                  // เริ่มสร้างโมเดลหลังภาพหน้าเปิดขึ้นแล้ว หรือเมื่อกด "เข้าโมเดลงาน"
   try { await document.fonts.load('600 40px "Sarabun"'); } catch (e) {}
 
   // ================= DOH bridge drawing (docs/doh_bridge_plan_extract.json, received 19 Nov 2026) =================
@@ -414,26 +515,36 @@ table.ph th { color: var(--muted); font-weight: 600; }
     el.style.outline = good ? '' : '2px solid #c0262d'; el.title = good ? '' : 'ต้องมี 3 ตัวเลข (3 เฟส) โมเดลยังใช้ค่าล่าสุดที่ครบ';
     return good ? (_lastList[id] = v) : (_lastList[id] || el.defaultValue.split(',').map(parseFloat)); };
 
+  // เงานุ่มแบบ 3x3 จุด (9 ครั้งต่อพิกเซล แทน 16 ครั้งของ three.js) เบากว่าโดยขอบเงายังนุ่มใกล้เดิม
+  { const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('vec2 texelSize', C[k].indexOf('SHADOWMAP_TYPE_PCF_SOFT')), b = C[k].indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
+    if (a > 0 && b > a) C[k] = C[k].slice(0, a) + `vec2 t = 1.0 / shadowMapSize, q = shadowCoord.xy * shadowMapSize, f = fract( q ); vec2 u = ( floor( q ) + 0.5 ) * t; float z = shadowCoord.z;
+      #define TC( x, y ) texture2DCompare( shadowMap, u + vec2( x, y ) * t, z )
+      shadow = ( ( TC( -1., -1. ) * ( 1. - f.x ) + TC( 0., -1. ) + TC( 1., -1. ) * f.x ) * ( 1. - f.y ) + TC( -1., 0. ) * ( 1. - f.x ) + TC( 0., 0. ) + TC( 1., 0. ) * f.x + ( TC( -1., 1. ) * ( 1. - f.x ) + TC( 0., 1. ) + TC( 1., 1. ) * f.x ) * f.y ) * 0.25;
+    ` + C[k].slice(b); }
   const canvas = document.getElementById('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  // ลบรอยหยักเอง: ระหว่างหมุนวาดภาพเดียวให้ทัน พอหยุดซ้อน 16 ภาพที่เหลื่อมกันไม่ถึงหนึ่งจุดลงบน still (เนียนกว่า MSAA 4 เท่าของการ์ดจอ และไม่ถ่วงตอนหมุน)
+  const still = document.createElement('canvas'), st2 = still.getContext('2d'); still.setAttribute('aria-hidden', 'true'); still.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;visibility:hidden'; canvas.after(still);
+  const COARSE = matchMedia('(pointer: coarse)').matches, PX = Math.min(window.devicePixelRatio, COARSE ? 1.25 : 1.5);
+  renderer.setPixelRatio(PX);
+  let shadowUntil = Infinity, dirty = true; const reshade = () => { dirty = true; shadowUntil = performance.now() + 150; };   // ฉากเปลี่ยน: คำนวณเงาและวาดใหม่
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xc9d6dd);
-  scene.fog = new THREE.Fog(0xc9d6dd, 450, 900);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 1200);
+  scene.fog = new THREE.Fog(0xc9d6dd, 200, 1150);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 2600);
   const controls = new THREE.OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.53;
   const hemi = new THREE.HemisphereLight(0xffffff, 0x6f7d5a, 0.75); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 0.75);
-  sun.position.set(-60, 90, 50); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, far: 450 });
-  sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
+  sun.position.set(-140, 95, 150); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, far: 480 }); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003;
+  sun.shadow.mapSize.setScalar(COARSE ? 2048 : 4096); scene.add(sun);
 
   const M = (c, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o));
   const mat = {
     ground: M(0x8fa66b), bank: M(0x8a7a5c), water: M(0x5f8fa8, { transparent: true, opacity: .85 }), hwl: M(0x4f87b0, { transparent: true, opacity: .33, depthWrite: false, side: THREE.DoubleSide }),
-    road: M(0x8e9590), roadDS: M(0x8e9590, { side: THREE.DoubleSide }), fill: M(0x9c8f72), mark: M(0xf2f2ee), oldDeck: M(0xb7bbb6), rail: M(0xdfe2de), pier: M(0xa9aca8),
+    road: M(0x8e9590), roadDS: M(0x8e9590, { side: THREE.DoubleSide }), fill: M(0x9c8f72), mark: M(0xf2f2ee), markDS: M(0xf2f2ee, { side: THREE.DoubleSide }), oldDeck: M(0xb7bbb6), rail: M(0xdfe2de), pier: M(0xa9aca8),
     pole: M(0x9a9d98), poleBad: M(0xc0262d), poleWarn: M(0xe5934d), poleGhost: M(0xc0262d, { transparent: true, opacity: .18 }), poleMove: M(0xc0262d, { transparent: true, opacity: .45, depthWrite: false }),
     poleNew: M(0x1f9a55), arm: M(0x55595a), steel: M(0x6c7377),
   };
@@ -458,8 +569,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
 
   // ---------- โหมดสวย: วัสดุ PBR (Standard/Physical) + แสงสะท้อนจากท้องฟ้า (env map) + เงานุ่ม ปิดได้ถ้าเครื่องช้า ----------
   // ใช้แทนวัสดุ Lambert/Phong เดิมตอนแสดงผล (สลับใน render loop) ขนาดและสีของชิ้นส่วนไม่เปลี่ยน
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  let PRETTY = !matchMedia('(pointer: coarse)').matches;   // มือถือเริ่มแบบเรียบ
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;   // เงาคำนวณใหม่เฉพาะเมื่อฉากเปลี่ยน
+  const LK = LOOK(THREE); LK.sky.bake(renderer); scene.add(LK.sky);
+  let PRETTY = true;
   const ENV = (() => { const s = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 16), c = [], p = g.attributes.position;
     const top = new THREE.Color(0x4f6f8f), hor = new THREE.Color(0x9aa6ad), gnd = new THREE.Color(0x3c4632);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; c.push(...(y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(gnd, Math.min(1, -y * 4))).toArray()); }
@@ -479,9 +591,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   // bare conductors: flat-colour (Basic) in the plain view; metallic in pretty mode, colour kept (it codes the conductor type)
   const WIRE = new Set([lineMat.acsr, lineMat.sac, lineMat.hv, lineMat.neu, lineMat.neuHv]);
   for (const m of WIRE) PBR.set(m, { metalness: .75, roughness: .35 });
-  const SKY = (() => { const cv = document.createElement('canvas'); cv.width = 2; cv.height = 512; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#3f78c0'); gr.addColorStop(0.55, '#8fb6dc'); gr.addColorStop(0.85, '#d5e2ea'); gr.addColorStop(1, '#c9d6dd'); g.fillStyle = gr; g.fillRect(0, 0, 2, 512);
-    return new THREE.CanvasTexture(cv); })();
+  await breathe();
   // ground surface texture (pretty mode): grey speckle + grass strokes multiplied onto the ground colour
   const groundTex = (() => { const n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d');
     g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, n, n);
@@ -490,6 +600,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (let i = 0; i < 70000; i++) { const v = (Math.random() - .5) * .5; g.fillStyle = v > 0 ? `rgba(255,255,235,${v})` : `rgba(20,25,0,${-v})`; g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5); }
     for (let i = 0; i < 2500; i++) { const x = Math.random() * n, y = Math.random() * n; g.strokeStyle = `rgba(${40 + Math.random() * 60},${60 + Math.random() * 50},20,0.35)`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 5, y - 3 - Math.random() * 7); g.stroke(); }   // grass blades
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; })();
+  await breathe();
   // asphalt and concrete surface textures, same idea: grey detail multiplied onto the material colour
   const canvasTex = draw => { const n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'); draw(g, n);
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
@@ -498,6 +609,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const asphaltTex = canvasTex((g, n) => { g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, n, n); blot(g, n, 30, 30, 110, .12, true);   // worn / patched areas
     for (let i = 0; i < 120000; i++) { const v = Math.random(); g.fillStyle = v < .5 ? `rgba(0,0,0,${.15 + v * .4})` : `rgba(255,255,255,${(v - .5) * .5})`; g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 2, 1 + Math.random() * 2); }   // aggregate
     g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { let x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 12; k++) { x += (Math.random() - .5) * 30; y += (Math.random() - .5) * 30; g.lineTo(x, y); } g.stroke(); } });   // hairline cracks
+  await breathe();
   const concreteTex = canvasTex((g, n) => { g.fillStyle = '#e2e2e0'; g.fillRect(0, 0, n, n); blot(g, n, 25, 20, 90, .08, true);
     for (let i = 0; i < 60000; i++) { const v = (Math.random() - .5) * .3; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; g.fillRect(Math.random() * n, Math.random() * n, 1, 1); }   // pores
     g.fillStyle = 'rgba(0,0,0,0.05)'; for (let y = 0; y < n; y += 128) g.fillRect(0, y, n, 2);                                               // formwork joints every ~1.2 m
@@ -507,34 +619,58 @@ table.ph th { color: var(--muted); font-weight: 600; }
     ...[PART_MAT.beam, PART_MAT.walk, PART_MAT.barrier, PART_MAT.sub, PART_MAT.pile, PART_MAT.concrete, mat.pier, mat.oldDeck].map(m => [m, CON])]);
   const GROUND = { add: m => SURF.set(m, GRD) };
   // terrain / bridge meshes have no usable UVs: project the texture from world position on the plane facing the surface (top -> x/z, sides -> z/y or x/y)
-  const triUV = sc => { const f = s => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-  { vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz, wn = abs(normalize(mat3(modelMatrix) * normal)); vUv = (wn.y > 0.6 ? wp.xz : (wn.x > wn.z ? wp.zy : wp.xy)) / ${sc.toFixed(1)}; }`); };
-    return f; };
-  const pbr = m => { if (!(m.isMeshLambertMaterial || m.isMeshPhongMaterial || WIRE.has(m))) return m; let p = TO_PBR.get(m); if (p) return p;
+  // สีจากรหัส hex เป็น sRGB: แปลงเป็นเชิงเส้นก่อนคำนวณแสง (โหมดสวยแสดงผลแบบ sRGB) สีรายจุดแปลงใน shader
+  const VCOL = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= pow(vColor, vec3(2.2));\n#endif'); };
+  const triUV = (sc, ground) => s => { VCOL(s); s.uniforms.nCells = { value: LK.noiseCells };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <uv_vertex>', `#include <uv_vertex>
+  { vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz, wn = abs(normalize(mat3(modelMatrix) * normal)); vW = wp; vUv = (wn.y > 0.6 ? wp.xz : (wn.x > wn.z ? wp.zy : wp.xy)) / ${sc.toFixed(1)}; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\n' + LK.NOISE_TEX).replace('#include <map_fragment>', '#include <map_fragment>\n' + (ground
+      ? '{ float w = clamp(1.4 - length(fwidth(vW.xz * .035)), 0., 1.), a = mix(f3(vW.xz * .0016 + 3.), f3(vW.xz * .035), .7 * w), b = mix(.5, f3(vW.xz * .3 + 4.), clamp(1.4 - length(fwidth(vW.xz * .3)), 0., 1.)); diffuseColor.rgb *= mix(vec3(.36, .44, .28), vec3(.86, .7, .52), smoothstep(.34, .7, a)) * (.6 + .8 * b); }'
+      : '{ float a = f3(vW.xz * vec2(.09, .5)); diffuseColor.rgb *= .72 + .56 * a; }')); };
+  // สายไฟระหว่างหมุนต้องหนาอย่างน้อยราวหนึ่งจุดบนจอ ไม่เช่นนั้นขาดเป็นท่อน (wirePx = ครึ่งความหนาต่อระยะ 1 ม., 0 = ขนาดจริง; เกิน 300 ม. ไม่ขยายต่อ กันสายไกลๆ รวมเป็นกระจุก)
+  const wirePx = { value: 0 }, thin = m => { const f = m.onBeforeCompile, k = m.customProgramCacheKey(); m.userData.thin = true; m.customProgramCacheKey = () => k + 'thin';
+    m.onBeforeCompile = (s, R) => { f(s, R); s.uniforms.wirePx = wirePx; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wirePx;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec3 wN = normal;
+      #ifdef USE_INSTANCING
+        wN = mat3(instanceMatrix) * wN;
+      #endif
+      mvPosition.xyz += normalize(mat3(modelViewMatrix) * wN) * max(0., wirePx * min(-mvPosition.z, 300.) - .015); gl_Position = projectionMatrix * mvPosition;`); }; return m; };
+  for (const m of [...Object.values(lineMat).filter(m => m.isMeshBasicMaterial), PART_MAT.cable]) thin(m);
+  const pbr = m => { if (m.keep || !(m.isMeshLambertMaterial || m.isMeshPhongMaterial || WIRE.has(m))) return m; let p = TO_PBR.get(m); if (p) return p;
     const sf = SURF.get(m);
     if (sf) { p = new THREE.MeshStandardMaterial({ color: m.color, vertexColors: m.vertexColors, side: m.side, map: sf.tex, bumpMap: sf.tex, bumpScale: sf.bump, roughness: .95, envMapIntensity: .2,
         polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits });
-      p.onBeforeCompile = triUV(sf.scale); p.customProgramCacheKey = () => 'tri' + sf.scale;   // shaders differ only by the scale literal
+      p.onBeforeCompile = triUV(sf.scale, sf === GRD); p.customProgramCacheKey = () => 'tri' + sf.scale; p.color.convertSRGBToLinear();   // shaders differ only by the scale literal
       TO_PBR.set(m, p); FROM_PBR.set(p, m); return p; }
     const o = PBR.get(m) || {}, K = o.physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     p = new K({ color: m.color, map: m.map, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.side, depthWrite: m.depthWrite,
       polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits,
       roughness: o.roughness ?? (m.isMeshPhongMaterial ? Math.max(.2, 1 - m.shininess / 100) : .95), metalness: o.metalness ?? 0,
       envMapIntensity: o.metalness ? 1 : o.physical ? .6 : .2 });   // ผิวด้านรับแสงฟ้าน้อย ไม่ให้พื้นซีด (ไม่มี tone mapping)
+    p.color.convertSRGBToLinear(); if (WIRE.has(m)) p.color.multiplyScalar(.6); if (p.vertexColors) { p.onBeforeCompile = VCOL; p.customProgramCacheKey = () => 'vcol'; }
     if (o.bumpMap) Object.assign(p, { bumpMap: o.bumpMap, bumpScale: o.bumpScale });
     if (o.physical) Object.assign(p, { clearcoat: o.clearcoat, clearcoatRoughness: o.clearcoatRoughness });
-    TO_PBR.set(m, p); FROM_PBR.set(p, m); return p; };
-  const setPretty = on => { PRETTY = on; scene.environment = on ? ENV : null; hemi.intensity = on ? .5 : .75; sun.intensity = on ? 1.1 : .75;
-    // ภาพแบบภาพถ่าย: ACES tone mapping, sky gradient, no CAD edge lines
-    renderer.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.15;
-    scene.background = on ? SKY : new THREE.Color(0xc9d6dd); edgeMat.visible = !on;
-    scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+    if (m.userData.thin) thin(p); TO_PBR.set(m, p); FROM_PBR.set(p, m); return p; };
+  // CAD edge lines of the GLB parts show only in the plain view: build them the first time it is on
+  const GLB_ROOTS = [], EDGES = new Map();
+  const addEdges = root => { const todo = []; root.traverse(o => { if (o.userData.edge) todo.push(o); });
+    for (const o of todo) { if (!EDGES.has(o.geometry)) EDGES.set(o.geometry, new THREE.EdgesGeometry(o.geometry, o.userData.edge));
+      o.userData.edge = 0; o.add(new THREE.LineSegments(EDGES.get(o.geometry), edgeMat)); } };
+  const setPretty = on => { PRETTY = on; scene.environment = on ? ENV : null; hemi.intensity = on ? .55 : .75; sun.intensity = on ? 2.6 : .75;
+    sun.color.setHex(on ? 0xffd9a8 : 0xffffff); hemi.color.setHex(on ? 0xdfe8f2 : 0xffffff); hemi.groundColor.setHex(on ? 0x6b6248 : 0x6f7d5a);
+    // ภาพแบบภาพถ่าย: ACES tone mapping, แสดงผล sRGB, ท้องฟ้ามีเมฆ, ไม่มีเส้นขอบแบบ CAD
+    renderer.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = .95; renderer.outputEncoding = on ? THREE.sRGBEncoding : THREE.LinearEncoding;
+    on ? LK.leaf.color.setRGB(1, .8, .95) : LK.leaf.color.setScalar(2.6); LK.sky.visible = on; scene.fog.color.setHex(on ? 0xd3dbdf : 0xc9d6dd);
+    scene.background = on ? null : new THREE.Color(0xc9d6dd); edgeMat.visible = !on;
+    if (!on) [scene, ...GLB_ROOTS].forEach(addEdges);
+    scene.traverse(o => { if (o.isSprite || o.material?.map?.isSat) { o.material.map.encoding = renderer.outputEncoding; o.material.map.needsUpdate = true; } if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
     document.getElementById('prettyOn').setAttribute('aria-pressed', String(on)); };
   document.getElementById('prettyOn').addEventListener('click', () => setPretty(!PRETTY)); setPretty(PRETTY);
-  async function loadGLB(b64, edgeAngle) {
-    if (!b64 || !THREE.GLTFLoader) return null;
+  async function loadGLB(packed, edgeAngle) {
+    await breathe();
+    if (!packed || !THREE.GLTFLoader) return null;
     try {
-      const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+      const bin = unpack(b64(packed).buffer); await breathe();
       const gl = await new Promise((ok, no) => new THREE.GLTFLoader().parse(bin, '', ok, no));
       const out = {};
       for (const root of gl.scene.children) {
@@ -542,17 +678,18 @@ table.ph th { color: var(--muted); font-weight: 600; }
         for (const o of [...root.children]) {
           if (o.isMesh) {
             o.material = PART_MAT[o.name.slice(root.name.length + 1)] || PART_MAT.galv; o.castShadow = o.receiveShadow = true;
-            o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, edgeAngle), edgeMat));
+            o.userData.edge = edgeAngle;
           } else if (o.userData.pt) { (pts[o.userData.pt] = pts[o.userData.pt] || []).push(o.position.clone()); root.remove(o); }
           else if (o.userData.t) { labels.push({ text: o.userData.t, p: o.position.clone() }); root.remove(o); }
         }
         out[root.name] = { obj: root, pts, labels, title: root.userData.title };
+        GLB_ROOTS.push(root); if (!PRETTY) addEdges(root);
       }
       return out;
     } catch (e) { console.warn('glb', e); return null; }
   }
-  const PARTS = await loadGLB(window.PEA_PARTS_B64, 35);
-  const BRIDGE = await loadGLB(window.DOH_BRIDGE_B64, 30);
+  const PARTS = await loadGLB(window.PEA_PARTS_PK, 35);
+  const BRIDGE = await loadGLB(window.DOH_BRIDGE_PK, 30);
 
   // ---------- helpers ----------
   function box(w, h, d, m, x, y, z, parent) {
@@ -583,7 +720,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     g.arcTo(0, cv.height, 0, 0, r); g.arcTo(0, 0, cv.width, 0, r); g.fill();
     if (opts.border) { g.strokeStyle = opts.border; g.lineWidth = 6; g.stroke(); }
     g.fillStyle = opts.color || '#1d2622'; g.textBaseline = 'middle'; g.fillText(text, pad, cv.height / 2 + 4);
-    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.encoding = renderer.outputEncoding;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     const h = opts.size || 2.4; s.scale.set(h * cv.width / cv.height, h, 1); s.renderOrder = 10;
     return s;
@@ -661,13 +798,32 @@ table.ph th { color: var(--muted); font-weight: 600; }
       im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${SAT.Z}/${ty}/${tx}`; }));
     await Promise.all(jobs);
     if (!ok) { SAT.state = 'fail'; return; }
-    SAT.tex = new THREE.CanvasTexture(cv); SAT.tex.anisotropy = 8; SAT.box = { x0: t0[0] * 256, y0: t0[1] * 256, w: cv.width, h: cv.height }; SAT.state = bad ? 'partial' : 'ok';
+    SAT.tex = new THREE.CanvasTexture(cv); SAT.tex.anisotropy = 8; SAT.tex.isSat = true; SAT.tex.encoding = renderer.outputEncoding; SAT.box = { x0: t0[0] * 256, y0: t0[1] * 256, w: cv.width, h: cv.height }; SAT.state = bad ? 'partial' : 'ok';
   }
   function applySat(mesh) {   // drape the mosaic on a terrain mesh through per-vertex UVs from model x/z -> lat/lon -> Web Mercator pixels
     if (!document.getElementById('satOn').checked || !SAT.tex) return;
     const p = mesh.geometry.attributes.position, uv = new Float32Array(p.count * 2);
     for (let i = 0; i < p.count; i++) { const [mx, my] = merc(...toLL(p.getX(i), p.getZ(i))); uv[2 * i] = (mx - SAT.box.x0) / SAT.box.w; uv[2 * i + 1] = 1 - (my - SAT.box.y0) / SAT.box.h; }
     mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); mesh.material = new THREE.MeshLambertMaterial({ map: SAT.tex }); mesh.receiveShadow = true;
+  }
+  // ภาพประกอบโหมดสวย: กอหญ้าริมถนน และพื้นดิน/ถนนนอกกรอบโมเดลให้ต่อถึงขอบฟ้า (ไม่ใช่ข้อมูลสำรวจ)
+  const farG = new THREE.Group(); scene.add(farG);
+  const GRASS = COARSE ? 5000 : 11000, grassM = new THREE.InstancedMesh(LK.tuft, LK.grass, GRASS); grassM.receiveShadow = true; grassM.frustumCulled = false; grassM.raycast = () => {}; scene.add(grassM);
+  let grassKey = '';
+  function buildDecor(ground) {
+    farG.clear(); const old = P.mode === 0, e0 = DOH.old.roadway / 2 + 1, key = [old, demPole(), num('demOff'), P.g0].join();
+    if (ground && !document.getElementById('satOn').checked) { const g = ground.geometry, p = g.attributes.position, nx = 151, nz = 101, ring = [];
+      for (let i = 0; i < nx; i++) ring.push(i); for (let j = 1; j < nz; j++) ring.push(j * nx + nx - 1); for (let i = nx - 2; i >= 0; i--) ring.push((nz - 1) * nx + i); for (let j = nz - 2; j >= 0; j--) ring.push(j * nx);
+      const v = [], idx = []; ring.forEach((k, i) => { const x = p.getX(k), y = p.getY(k), z = p.getZ(k); v.push(x, y, z, x * 9, y, z * 12); if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i, 2 * i + 1, 2 * i - 1); });
+      const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); f.setIndex(idx); f.computeVertexNormals(); const n = f.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+      const o = new THREE.Mesh(f, mat.ground); o.receiveShadow = true; farG.add(o);
+      for (const s of [-1, 1]) boxXY(s > 0 ? EXT : -2600, s > 0 ? 2600 : -EXT, -0.5, (old ? OLD_TOP : 0) - 0.01, old ? -e0 : -edgeW(s * EXT), old ? e0 : edgeE(s * EXT), mat.road, farG).castShadow = false; }
+    if (key === grassKey) return; grassKey = key; const r = LK.rng(77), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    for (let i = 0; i < GRASS; i++) { const x = (r() - 0.5) * 2 * EXT, sd = r() < 0.5 ? -1 : 1, edge = old ? e0 : sd < 0 ? edgeW(x) : edgeE(x), d = 0.4 + 20 * r() ** 2.4, z = sd * (edge + d);
+      const wet = Math.abs(x + 3) < 8, h = (0.25 + 0.4 * r()) * Math.min(1, 0.4 + d / 8), w = 1.1 + r() * 1.1;
+      m.compose(V(x, wet ? -50 : gy(x, z) - 0.05, z), q.setFromAxisAngle(up, r() * 6.28), V(w, h, w)); grassM.setMatrixAt(i, m);
+      const t = r(); c.setRGB(0.15 + 0.12 * t, 0.23 + 0.08 * t, 0.06 + 0.03 * t); grassM.setColorAt(i, c); }
+    grassM.instanceMatrix.needsUpdate = grassM.instanceColor.needsUpdate = true;
   }
   function buildTerrain() {
     terrain.clear();
@@ -680,7 +836,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         const t = (demS(x, z) - lo) / Math.max(hi - lo, 1), c = t < 0.5 ? c0.clone().lerp(c1, t * 2) : c1.clone().lerp(c2, (t - 0.5) * 2); col.push(c.r, c.g, c.b); }
       g.computeVertexNormals();
       let m; if (demShow) { g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); } else m = new THREE.Mesh(g, mat.ground);
-      m.receiveShadow = true; terrain.add(m); applySat(m);
+      m.receiveShadow = true; terrain.add(m); applySat(m); buildDecor(m);
       const s2 = new THREE.PlaneGeometry(14, 50, 14, 1); s2.rotateX(-Math.PI / 2); s2.translate(-3, 0, 0);   // stream under the bridge
       const q2 = s2.attributes.position; for (let i = 0; i < q2.count; i++) q2.setY(i, gndAt(q2.getX(i)) - DOH.deck + 0.06); terrain.add(new THREE.Mesh(s2, mat.water));
       if (!demShow) return;
@@ -701,14 +857,14 @@ table.ph th { color: var(--muted); font-weight: 600; }
     }
     const nx = 230, nz = 2, g = new THREE.PlaneGeometry(2 * EXT, 260, nx, nz); g.rotateX(-Math.PI / 2);
     const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, gndAt(p.getX(i)) - DOH.deck);
-    g.computeVertexNormals(); const m = new THREE.Mesh(g, mat.ground); m.receiveShadow = true; terrain.add(m); applySat(m);
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, mat.ground); m.receiveShadow = true; terrain.add(m); applySat(m); buildDecor(null);
     // stream channel (PEA GIS water layer −10…+4 m) drawn on the ground
     const s = new THREE.PlaneGeometry(14, 260, 14, 1); s.rotateX(-Math.PI / 2); s.translate(-3, 0, 0);
     const q = s.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, gndAt(q.getX(i)) - DOH.deck + 0.06);
     terrain.add(new THREE.Mesh(s, mat.water));
     put(terrain, 'ลำห้วย (GIS)', -3, gndAt(-3) - DOH.deck + 1.2, 70, { size: 2.2, color: '#1b4d66' });
   }
-  const hwlG = new THREE.Group(); scene.add(hwlG);
+  const hwlG = new THREE.Group(); hwlG.visible = false; scene.add(hwlG);
   { const h = new THREE.Mesh(new THREE.PlaneGeometry(146, 150), mat.hwl); h.rotateX(-Math.PI / 2); h.position.set(1.5, DOH.hwl - DOH.deck, 0); hwlG.add(h);
     put(hwlG, 'H.W.L. 97.300', -40, DOH.hwl - DOH.deck + 0.6, 30, { size: 1.6, color: '#1b4d66' }); }
 
@@ -747,6 +903,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (let i = 0; i < n; i++) { const a = i * 4, b = a + 4;
       idx.push(a, b, a + 1, a + 1, b, b + 1, a + 2, b + 2, a, a, b + 2, b, a + 1, b + 1, a + 3, a + 3, b + 1, b + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
+    for (const sd of [-1, 1]) { const w = [], q = [];   // เส้นขอบทาง (ภาพประกอบ)
+      top.forEach(([x, zw, ze], i) => { const z = (sd < 0 ? zw : ze) - sd * 0.4; w.push(x, 0.015, z - 0.06, x, 0.015, z + 0.06); if (i) q.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
+      const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(w, 3)); eg.setAttribute('normal', new THREE.Float32BufferAttribute(w.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); eg.setIndex(q); grp.add(new THREE.Mesh(eg, mat.markDS)); }
     const mRoad = new THREE.Mesh(g, mat.roadDS); mRoad.receiveShadow = true; grp.add(mRoad);
     for (let x = Math.min(x0, x1) + 4; x < Math.max(x0, x1) - 3; x += 6) boxXY(x - 1.5, x + 1.5, 0.005, 0.02, -0.08, 0.08, mat.mark, grp);
   }
@@ -782,7 +941,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const HV_YS = [0.2, 2.7, 5.2].map(d => POLE_TOP - d - STRING), Y22 = POLE_TOP - 5.2 - 4.95 + PIN22;
   function part(name, m, g, y, ry = 0) {
     const o = PARTS[name].obj.clone(); o.position.y = y; o.rotation.y = ry;
-    if (m !== mat.pole && m !== mat.poleNew) o.traverse(c => { if (c.isMesh) c.material = m; if (c.isLineSegments) c.visible = false; });
+    if (m !== mat.pole && m !== mat.poleNew) o.traverse(c => { if (c.isMesh) { c.material = m; c.userData.edge = 0; } if (c.isLineSegments) c.visible = false; });
     g.add(o); return o;
   }
   const grp = (x, z, parent) => { const g = new THREE.Group(); g.position.set(x, gy(x, z), z); parent.add(g); return g; };
@@ -1250,7 +1409,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         `<div><b class="st-warn">3.</b> 115 kV ช่วงข้าม ${fmt(cross.L)} ม. พาดเหนือ deck LT. ตลอดความยาว (สายห่างแกน offset ประมาณ ${fmt(-(c.pDeck ? c.pDeck.z : NaN))} ม.) หย่อน ${fmt(cross.s)} ม. ที่ ${num('tA')} °C ต่ำสุดเหนือ deck ${fmt(c.vDeck)} ม. เกณฑ์ ${fmt(v115)} ม. (115 kV ตาราง 6-2) ${ok(c.vDeck >= v115)} 22 kV ใต้ 115 kV เหนือ deck ${fmt(cross.c22.vDeck)} ม. 6.10 ${ok(vOk(cross.c22.vDeck).a)} 7.50 ${ok(vOk(cross.c22.vDeck).b)}</div>` +
         `<div><b class="${n22 ? 'st-bad' : 'st-ok'}">4.</b> 22 kV H-Frame ช่วง ${fmt(L22)} ม. ACSR ล้ำแนวสะพาน RT. ${n22} เฟส (อยู่เหนือพื้นสะพาน หรือห่างขอบ &lt; 1.80 ม.)</div>` + phaseTable([...pl.acsr, ...pl.sac]) +
         `<div>เสา H-Frame ห่างขอบถนน ใต้ ${fmt(hfEdge[0])} ม. เหนือ ${fmt(hfEdge[1])} ม. (ขอบเสาต้นใกล้ถนน)</div>` + shiftReport() +
-        `<div style="color:var(--muted);font-size:13px">สะพานเดิมรื้อออกแล้ว ความสูงจุดยึด 22 kV ระยะหย่อน ระดับดินที่โคนเสา R.O.W./L.O.W. เป็นค่าสมมติ ปรับได้ที่แถบด้านขวา</div>`;
+        `<div style="color:var(--muted);font-size:13px">สะพานเดิมรื้อออกแล้ว ความสูงจุดยึด 22 kV ระยะหย่อน ระดับดินที่โคนเสา R.O.W./L.O.W. เป็นค่าสมมติ ปรับได้ที่ค่าสมมติด้านล่าง</div>`;
     } else if (P.mode === 2) {
       const mv = pl.moved, okH = mv.every(p => p.c.over ? false : p.c.h >= 1.8), okV = mv.every(p => vOk(p.c.over ? p.c.vDeck : p.c.vRoad).b || !isFinite(p.c.over ? p.c.vDeck : p.c.vRoad));
       const n = mv.filter(p => p.moved).length, still = mv.filter(p => p.c.over).length;
@@ -1289,7 +1448,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     } else if (P.mode === 4) {
       const n = pl.acsr.filter(pl.enc).length;
       el.innerHTML = `<div class="big ${n ? 'st-warn' : 'st-ok'}">ตัด DE วงจรล่างที่ H-Frame ทั้งสองฝั่ง</div>` +
-        `<div>รื้อช่วงข้ามวงจรล่าง 120 SAC ${fmt(L22)} ม. วงจรล่างแต่ละฝั่งจบที่ชุดเข้าปลายสาย (DE) ด้านนอกของ H-Frame (สีเขียว) จุดตัดด้านสะพานแสดงสีแดง ใช้ปุ่ม "H-Frame ใต้/เหนือ (วงจรล่าง)" ด้านล่างเพื่อซูมดู</div>` +
+        `<div>รื้อช่วงข้ามวงจรล่าง 120 SAC ${fmt(L22)} ม. วงจรล่างแต่ละฝั่งจบที่ชุดเข้าปลายสาย (DE) ด้านนอกของ H-Frame (สีเขียว) จุดตัดด้านสะพานแสดงสีแดง ใช้ปุ่ม "H-Frame ใต้/เหนือ (วงจรล่าง)" ในเมนูเพื่อซูมดู</div>` +
         `<div>เหนือสะพานเหลือเฉพาะวงจรบน ACSR ${n ? `<span class="st-bad">ยังล้ำแนวสะพาน ${n} เฟส</span>` : '<span class="st-ok">ไม่ล้ำ</span>'}</div>` + phaseTable(pl.acsr) +
         `<div style="color:var(--warn)">ต้องตรวจ: วงจรล่างสองฝั่งสะพานจะไม่ต่อถึงกัน ต้องยืนยันการจ่ายไฟ/โหลดของวงจรนี้แต่ละฝั่ง, H-Frame รับแรงดึงวงจรล่างด้านเดียว (กำลังโครงสร้างและสายยึดโยง), ชุด DE ของ 2221 เดิมใช้ต่อได้หรือไม่ ความสูงและตำแหน่งวงจรล่างเป็นค่าสมมติ</div>`;
     } else {
@@ -1346,7 +1505,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const routeY = (x, z) => (Math.abs(x) < 280 && Math.abs(z) < 190 ? gy(x, z) : P.g0 - 100) + 0.12;
   const staTxt = v => { v = Math.round(v); return `${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, '0')}`; };
   let routeInst = null, routeInstBad = null, routeBad = [], routePts = null;
-  const poleCutMat = new THREE.MeshLambertMaterial({ color: 0xd7262d, transparent: true, opacity: 0.45, depthWrite: false });   // pole to be relocated: translucent red
+  const poleCutMat = thin(new THREE.MeshLambertMaterial({ color: 0xd7262d, transparent: true, opacity: 0.45, depthWrite: false }));   // pole to be relocated: translucent red
   const RCOL = { bad: new THREE.Color(0xc0262d), warn: new THREE.Color(0xe5934d), ok: new THREE.Color(0x1f9a55), none: new THREE.Color(0x8a8f8c) };
   // bad = in the road works (design edge); warn = outside it but closer to the CL than the DOH's 14.50 m (P.clr): both have to move
   const rCls = p => p.edge != null && Math.abs(p.off) <= p.edge ? 'bad' : Math.abs(p.off) < P.clr ? 'warn' : p.edge == null ? 'none' : 'ok';
@@ -1412,7 +1571,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       GVN[vOf(p)] || 'ไม่ทราบ', vSrc(p), GNM[gCls(p)], p.gm ? p.gm[1].toFixed(1) : '', p.gm && p.gm[0] < 2 ? p.gm[3] : ''])];
   const rCol = p => document.getElementById('routeCm').value === 'gis' ? GCOL[gCls(p)] : RCOL[rCls(p)];
   function buildRoute() {
-    routeG.clear(); if (!RTE) return;
+    clearRoute(); if (!RTE) return;
     const { R, S, toM } = RTE, T = R.tpl, EMB = 0.6, g0 = P.g0 - 100;   // embankment height 0.6 m = ค่าสมมติ
     const st = RST;
     const skip = q => Math.abs(q.x) < 232 && Math.abs(q.z) < 60;                    // the detailed bridge model owns this stretch
@@ -1440,8 +1599,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
     }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rg.computeVertexNormals();
     const road = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); road.receiveShadow = true; routeG.add(road); SURF.set(road.material, ASP);
-    // far view: the 25 m road is under a pixel from 10 km, so draw a wide ribbon (±100 m, display only) when zoomed out
-    { const fp = [], W2 = 100; for (let i = 0; i < st.length - 4; i += 4) { const a = st[i], b = st[i + 4], ya = topY(a) + 0.4, yb = topY(b) + 0.4;
+    // far view: the 25 m road is under a pixel from 10 km, so draw a wide ribbon (±22 m, display only) when zoomed out
+    { const fp = [], W2 = 22; for (let i = 0; i < st.length - 4; i += 4) { const a = st[i], b = st[i + 4], ya = topY(a) + 0.4, yb = topY(b) + 0.4;
         const A0 = [a.x - a.nx * W2, ya, a.z - a.nz * W2], A1 = [a.x + a.nx * W2, ya, a.z + a.nz * W2], B0 = [b.x - b.nx * W2, yb, b.z - b.nz * W2], B1 = [b.x + b.nx * W2, yb, b.z + b.nz * W2];
         fp.push(...A0, ...B0, ...A1, ...A1, ...B0, ...B1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
@@ -1482,7 +1641,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const lb = put(routeG, `กม.${Math.floor(km / 1000)}+000`, px, g0 + 16, pz, { size: 2.4, color: '#7a1218', border: '#c0262d' });
       lb.material.sizeAttenuation = false; lb.scale.multiplyScalar(0.02 / lb.scale.y); }
     // ground for the whole route (outside the detailed site terrain)
-    { const xs = st.map(q => [q.x, q.z]); const x0 = Math.min(...xs.map(q => q[0])) - 600, x1 = Math.max(...xs.map(q => q[0])) + 600, z0 = Math.min(...xs.map(q => q[1])) - 1200, z1 = Math.max(...xs.map(q => q[1])) + 1200;
+    { const xs = st.map(q => [q.x, q.z]); const x0 = Math.min(...xs.map(q => q[0])) - 14000, x1 = Math.max(...xs.map(q => q[0])) + 14000, z0 = Math.min(...xs.map(q => q[1])) - 14000, z1 = Math.max(...xs.map(q => q[1])) + 14000;
       const gm = new THREE.MeshLambertMaterial({ color: 0x8fa66b, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 }), y = g0 - 0.02; GROUND.add(gm);
       for (const [a, b, c, d] of [[x0, -300, z0, z1], [300, x1, z0, z1], [-300, 300, z0, -200], [-300, 300, 200, z1]]) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), gm); m.rotation.x = -Math.PI / 2; m.position.set((a + b) / 2, y, (c + d) / 2); m.receiveShadow = true; routeG.add(m); } }
@@ -1530,7 +1689,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
         return `<option value="${i}">P${p.i} กม.${staTxt(p.sta)} ${p.off >= 0 ? 'RT.' : 'LT.'} · ${GVN[vOf(p)] || 'ไม่ทราบแรงดัน'} · ${rCls(p) === 'bad' ? 'ในแนวงานทาง' : `ห่าง CL < ${f2(P.clr)} ม.`}</option>`; }).join(''); };
     routeShow115(+document.getElementById('route115').value);
     // conductors: consecutive poles on the same side, 20–120 m apart (line routing inferred from the pole order = ค่าสมมติ)
-    // used only without PEA GIS lines (assets/gis_lines.js is not on the public site)
+    // used only without PEA GIS lines
     if (!window.GISL) { const w = [], bySide = [routePts.filter(p => p.off < 0), routePts.filter(p => p.off >= 0)];
       const pairs = []; for (const list of bySide) for (let i = 0; i < list.length; i++) { const a = list[i];
         for (let j = i + 1; j < Math.min(list.length, i + 8); j++) { const c = list[j], L = Math.hypot(c.x - a.x, c.z - a.z); if (Math.abs(c.off - a.off) < 2.5 && L >= 20 && L <= 120) { pairs.push([a, c, L]); break; } } }
@@ -1616,8 +1775,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       const far = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); far.userData.farOnly = 1500; routeG.add(far);
       const cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
-      for (const [arr, mat] of [...[1, 2, 3].map(v => [wire[v], new THREE.MeshLambertMaterial({ color: COL[v] })]), [wireRed, poleCutMat]]) { if (!arr.length) continue;
-        const im = new THREE.InstancedMesh(cyl, mat, arr.length / 16); im.instanceMatrix.array.set(arr); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.name = 'wire'; routeG.add(im); }
+      for (const [arr, mat] of [...[1, 2, 3].map(v => [wire[v], thin(new THREE.MeshLambertMaterial({ color: COL[v] }))]), [wireRed, poleCutMat]]) { if (!arr.length) continue;
+        const im = new THREE.InstancedMesh(cyl, mat, arr.length / 16); im.instanceMatrix.array.set(arr); im.instanceMatrix.needsUpdate = true; im.name = 'wire'; routeG.add(...chunk(im, 1000, 2500)); }
       routeG.userData.redSpans = nRed; routeG.userData.gisSpans = nAll; routeG.userData.mvSpans = n22; routeG.userData.redU = nRedU;
       Object.assign(routeG.userData, { mvKm: len22 / 1000, mvRouteKm: routeLen / 1000, inCctKm: inCct / 1000, inRouteKm: inRoute / 1000 });
     }
@@ -1695,16 +1854,26 @@ table.ph th { color: var(--muted); font-weight: 600; }
   const SAT_WALL = ['#e8e2d4', '#efe9dc', '#d9cdb5', '#cfc6b8', '#e6d3b0', '#bfc6c4'].map(c => new THREE.Color(c));
   const SAT_ROOF = ['#9b3b2c', '#7a3326', '#5e6a73', '#3f5f86', '#8a8d8f', '#a5552e', '#4f5a45'].map(c => new THREE.Color(c));
   const SAT_LEAF = ['#3d6b2f', '#4a7a33', '#2f5a28', '#56813a', '#3b6330', '#62853f'].map(c => new THREE.Color(c));
-  const crownGeo = (() => { const g = new THREE.SphereGeometry(1, 14, 10), p = g.attributes.position;   // indexed, so normals stay smooth after the bulge   // lumpy crown: bulge the sphere with a few fixed sine lobes
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(5 * x + 1.3) * Math.sin(4 * y + 0.7) * Math.sin(5 * z + 2.1) + 0.07 * Math.sin(11 * x + 9 * z);
-      p.setXYZ(i, x * k, y * k * 0.85, z * k); }
-    g.computeVertexNormals(); return g; })();
-  const crownFar = new THREE.SphereGeometry(1, 7, 5).scale(1, 0.85, 1);
-  const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 6).translate(0, 0.5, 0);
+  const crownNear = [LK.crown(3, 120), LK.crown(17, 120), LK.crown(41, 120)], bush = LK.crown(23, 34);
+  const crownFar = LK.crown(29, 24);
+  const trunkGeo = new THREE.CylinderGeometry(0.09, 0.2, 1, 8).translate(0, 0.5, 0);
   const bldgMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
     bldgCutMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false }),   // to be removed: translucent red
-    treeCutMat = new THREE.MeshLambertMaterial({ color: 0xd7262d, transparent: true, opacity: 0.45, depthWrite: false }),   // to be cut: translucent red
+    treeCutMat = LK.leafCut,   // to be cut: red
     leafMat = M(0xffffff), trunkMat = M(0x5a4632);
+  // แบ่งของที่วางซ้ำจำนวนมากเป็นช่วงตามพื้นที่: ช่วงที่อยู่นอกจอไม่ต้องวาด; maxD = ไกลกว่านี้เล็กกว่าหนึ่งจุดบนจอ ไม่ต้องวาด
+  function clearRoute() { routeG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); routeG.clear(); }   // คืนหน่วยความจำการ์ดจอก่อนสร้างแนวใหม่
+  function chunk(im, cell, maxD) {
+    const A = im.instanceMatrix.array, C = im.instanceColor && im.instanceColor.array, G = im.geometry, cells = new Map(); if (!G.boundingSphere) G.computeBoundingSphere();
+    for (let i = 0; i < im.count; i++) { const k = Math.floor(A[16 * i + 12] / cell) + ',' + Math.floor(A[16 * i + 14] / cell); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
+    return [...cells.values()].map(I => { const g = new THREE.BufferGeometry(); Object.assign(g.attributes, G.attributes); g.setIndex(G.index);
+      const o = new THREE.InstancedMesh(g, im.material, I.length), box = new THREE.Box3(), p = new THREE.Vector3(); let s = 0;
+      if (C) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(I.length * 3), 3);
+      I.forEach((i, j) => { const m = A.subarray(16 * i, 16 * i + 16); o.instanceMatrix.array.set(m, 16 * j); if (C) o.instanceColor.array.set(C.subarray(3 * i, 3 * i + 3), 3 * j);
+        box.expandByPoint(p.set(m[12], m[13], m[14])); s = Math.max(s, Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])); });
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += s * (G.boundingSphere.radius + G.boundingSphere.center.length());
+      Object.assign(o, { name: im.name, castShadow: im.castShadow, receiveShadow: im.receiveShadow, customDepthMaterial: im.customDepthMaterial, frustumCulled: true }); Object.assign(o.userData, im.userData, { maxD }); return o; });
+  }
   // near = centroid on the site terrain (on gy); far = the rest of the corridor at y0 (route mode only)
   function satBuild(near, grp, y0) {
     if (!window.SATF || !RTE) return; const { R, S, toM } = RTE;
@@ -1721,6 +1890,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (const p of polys('bldg')) {
       const c = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]), y = Y(c[0], c[1]), rm = onRoad(c[0], c[1]);
       if (rm) cut.bldg++; to = rm ? gone : keep;
+      if (2 * Math.abs(area(p)) / p.reduce((s, q, i) => { const n = p[(i + 1) % p.length]; return s + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0) < 1) continue;   // กรอบแคบเฉลี่ยไม่ถึง 2 ม. = ตีกรอบพลาด นับเหมือนเดิมแต่ไม่วาด
       let h = 3 + rnd(), wall = SAT_WALL[Math.floor(rnd() * SAT_WALL.length)].clone().multiplyScalar(0.92 + 0.1 * rnd()), roof = SAT_ROOF[Math.floor(rnd() * SAT_ROOF.length)];
       if (rm) wall = roof = RED;
       const short = 2 * Math.sqrt(Math.abs(area(p)) / Math.PI), rh = Math.min(2.5, 0.35 * short);
@@ -1742,14 +1912,22 @@ table.ph th { color: var(--muted); font-weight: 600; }
       for (let k = 0, got = 0; k < n * 4 && got < n; k++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (inside(x, z)) { got++; const rm = onRoad(x, z); if (rm) cut.tree++; trees.push([x, z, rm]); } }
     }
     // trees on the designed road surface = to be cut: translucent red, no shadow
-    for (const cutSet of [false, true]) { const L = trees.filter(t => t[2] === cutSet); if (!L.length) continue;
-      const crowns = new THREE.InstancedMesh(near ? crownGeo : crownFar, cutSet ? treeCutMat : leafMat, L.length), trunks = new THREE.InstancedMesh(trunkGeo, cutSet ? treeCutMat : trunkMat, L.length);
-      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      L.forEach(([x, z], i) => { const y = Y(x, z), r = 1.6 + 1.8 * rnd(), th = 1.5 + 1.5 * rnd();
-        trunks.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.identity(), new THREE.Vector3(1, th + r * 0.5, 1)));
-        e.set(0, rnd() * 6.28, 0); crowns.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y + th + r * 0.8, z), q.setFromEuler(e), new THREE.Vector3(r * (0.9 + 0.2 * rnd()), r, r * (0.9 + 0.2 * rnd()))));
-        if (!cutSet) crowns.setColorAt(i, SAT_LEAF[Math.floor(rnd() * SAT_LEAF.length)].clone().multiplyScalar(0.85 + 0.3 * rnd())); });
-      for (const m of [crowns, trunks]) { m.name = 'tree'; m.castShadow = near && !cutSet; m.receiveShadow = near && !cutSet; grp.add(m); }   // ~23,000 trees along the corridor: no shadows, low-poly crown
+    // ใกล้หน้างาน: พุ่มใบไม้ 3 ทรง ต้นที่ต้องตัดเป็นสีแดง; ตลอดแนว (~23,000 ต้น): ทรงง่าย ไม่มีเงา
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const kinds = [...(near ? crownNear : [crownFar]).map((g, k, a) => [g, LK.leaf, (t, i) => !t[2] && i % a.length === k]), [near ? crownNear[0] : crownFar, treeCutMat, t => t[2]]];
+    for (const [g, m, pick] of kinds) { const L = trees.filter(pick).filter(([x, z]) => !near || Math.abs(x) > 90 || Math.abs(z) > 18); if (!L.length) continue; const cut = m === treeCutMat;   // ไม่ให้พุ่มไม้ทะลุพื้นสะพาน
+      const crowns = new THREE.InstancedMesh(g, m, L.length), trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, L.length); trunks.userData.cut = crowns.userData.cut = cut;
+      L.forEach(([x, z, rm], i) => { const y = Y(x, z), r = near ? 1.9 + 2.3 * rnd() ** 1.4 : 1.6 + 1.8 * rnd(), th = near ? 0.5 + 1.3 * rnd() : 1.5 + 1.5 * rnd();
+        trunks.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y - 0.2, z), q.identity(), new THREE.Vector3(1, th + r * 0.7, 1)));
+        e.set(0, rnd() * 6.28, 0); crowns.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y + th + r * 0.8, z), q.setFromEuler(e), new THREE.Vector3(r * (0.95 + 0.25 * rnd()), r, r * (0.95 + 0.25 * rnd()))));
+        const c = (cut ? new THREE.Color('#d8483a') : SAT_LEAF[Math.floor(rnd() * SAT_LEAF.length)].clone()).multiplyScalar(0.85 + 0.3 * rnd()); crowns.setColorAt(i, c.convertSRGBToLinear().multiplyScalar(near ? 1.7 : 1.9)); });
+      const parts = cut ? [crowns] : [crowns, trunks];
+      if (near) { const under = new THREE.InstancedMesh(bush, m, L.length * 2); parts.push(under);   // ไม้พุ่มใต้ต้น
+        L.forEach(([x, z], i) => { for (const k of [0, 1]) { const a = rnd() * 6.28, d = 1.2 + rnd() * 3, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d, r = 0.5 + 0.8 * rnd();
+          under.setMatrixAt(2 * i + k, m4.compose(new THREE.Vector3(bx, Y(bx, bz) + r * 0.35, bz), q.setFromEuler(e.set(0, a, 0)), new THREE.Vector3(r * 1.3, r * (onRoad(bx, bz) ? 0 : 1), r * 1.3)));
+          under.setColorAt(2 * i + k, SAT_LEAF[Math.floor(rnd() * SAT_LEAF.length)].clone().convertSRGBToLinear().multiplyScalar(1.1 + 0.5 * rnd())); } });
+        crowns.customDepthMaterial = under.customDepthMaterial = LK.leafDepth; }
+      for (const o of parts) { o.name = 'tree'; o.castShadow = near; o.receiveShadow = near && o !== parts[2]; grp.add(...chunk(o, near ? 1e4 : 1000, o === trunks && !near ? 1200 : 0)); }
     }
     satVis();
   }
@@ -1758,8 +1936,10 @@ table.ph th { color: var(--muted); font-weight: 600; }
     for (const g of [satNear, routeG.getObjectByName('satf')]) if (g) g.children.forEach(m => { m.visible = on[m.name]; });
     routeG.children.forEach(m => { if (m.name === 'bldg') m.visible = on.bldg; }); }   // DOH DWG buildings follow the building switch too
   const satNear = new THREE.Group(); scene.add(satNear);
+  let routeByView = false;   // เปิดชั้นแนวถนนเพราะมุมมอง: เปลี่ยนมุมแล้วปิดคืน ถ้าผู้ใช้ติ๊กเองให้คงไว้
+  const viewRoute = on => { if (on && !routeG.visible) { setRoute(true); routeByView = true; } else if (!on && routeByView) { setRoute(false); routeByView = false; } };
   function setRoute(on) {
-    routeG.visible = on; FOG.near = on ? 40000 : 450; FOG.far = on ? 80000 : 900; camera.far = on ? 60000 : 1200; camera.updateProjectionMatrix();
+    routeG.visible = on; FOG.near = on ? 3000 : 200; FOG.far = on ? 16000 : 1150; camera.far = on ? 60000 : 2600; camera.updateProjectionMatrix();
     document.getElementById('routeOn').checked = on; document.getElementById('routeNote').hidden = !on; document.getElementById('kmGo').hidden = !on; document.getElementById('routeCadL').hidden = !on; document.getElementById('routeGisL').hidden = document.getElementById('routeGisxL').hidden = document.getElementById('route115L').hidden = document.getElementById('route115Go').hidden = document.getElementById('routePoleCsv').hidden = !on || !GM;
     document.getElementById('routeDevL').hidden = document.getElementById('routeDevCsv').hidden = !on || !window.GISD;    if (on && !routeG.children.length) buildRoute();
   }
@@ -1769,7 +1949,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
     kmGo.addEventListener('change', () => { const k = RTE.R.kms.find(q => q[2] === +kmGo.value); kmGo.value = ''; if (!k) return;
       const [x, z] = RTE.toM(k[0] * RTE.S + RTE.R.E0, k[1] * RTE.S + RTE.R.N0), y = routeY(x, z);
       views._km = [[x - 70, y + 26, z + 60], [x + 40, y + 2, z]]; go('_km'); });
-    document.getElementById('routeOn').addEventListener('change', e => setRoute(e.target.checked));
+    document.getElementById('routeOn').addEventListener('change', e => { routeByView = false; setRoute(e.target.checked); });
     document.getElementById('route115').addEventListener('change', e => routeShow115?.(+e.target.value));
     document.getElementById('routePoleCsv').addEventListener('click', () => { if (!routePts) return; const v = +document.getElementById('route115').value;
       saveCsv(`เสาที่ต้องย้าย_${v > 0 ? GVN[v].replace(' ', '') : v < 0 ? 'ไม่ทราบแรงดัน' : 'ทั้งหมด'}_ทล222.csv`, poleRows(v)); });
@@ -1806,6 +1986,7 @@ table.ph th { color: var(--muted); font-weight: 600; }
   document.getElementById('demOn').addEventListener('change', () => { demBoxUpd(); rebuild(); });
   document.getElementById('demPole').addEventListener('change', () => { demBoxUpd(); rebuild(); }); demBoxUpd();
   document.getElementById('demOff').addEventListener('input', rebuild);
+  if (location.hostname.endsWith('.claudeusercontent.com')) for (const o of [document.getElementById('vsat'), document.getElementById('satOn').closest('label')]) o.hidden = true;   // ลิงก์ claude.ai ไม่ให้โหลดภาพจากเว็บอื่น
   document.getElementById('satOn').addEventListener('change', async e => {
     const n = document.getElementById('satNote'); n.hidden = false;
     if (e.target.checked && !SAT.tex) { n.textContent = 'กำลังโหลดภาพดาวเทียม…'; await loadSat(); }
@@ -1819,7 +2000,9 @@ table.ph th { color: var(--muted); font-weight: 600; }
   document.getElementById('demNote').innerHTML = 'ค่าสมมติ: DEM เป็นความสูงพื้นผิว (รวมต้นไม้/สิ่งปลูกสร้าง) อ้างอิง EGM2008 ความละเอียด 30 ม. คลาดได้หลายเมตร แบบ ทล. ใช้ระดับอ้างอิงสมมติ (หลังสะพาน 100.000) จึงเลื่อนระดับให้ปลายสะพานสองข้างตรงกับรูปตัดตามยาว ใต้สะพานใช้รูปตัดของ ทล. แทน DEM ระดับ DEM ที่เสา: ' +
     [['115 kV ใต้ ต้นถัดไป', P115[0]], ['115 kV ใต้', P115[1]], ['115 kV เหนือ', P115[2]], ['115 kV เหนือ ต้นถัดไป', P115[3]], ['H-Frame ใต้', HF[0]], ['H-Frame เหนือ', HF[1]]].map(([n, [x, z]]) => `${n} ${demS(x, z).toFixed(1)}`).join(', ') + ' ม. (EGM2008, เรียบ 3×3) แนวถนนปาด DEM ลงต่ำกว่าผิวทาง 0.35 ม. แล้วลาดขึ้น 1:2 จากขอบทาง (ค่าสมมติ) © DLR/Airbus, Copernicus';
 
+  const geoms = () => { const s = new Set(); scene.traverse(o => { if (o.geometry) s.add(o.geometry); }); return s; };
   function rebuild() {
+    reshade(); setTimeout(reshade, 0); const before = geoms();
     P.mode === 6 ? applyShift(0, 0) : applyShift();   // the rig works before any line is moved: always the existing pole positions
     buildTerrain(); buildOld(); buildNew(); buildROW(); buildPoles(); REC = false; buildRig(); buildGIS(); fillPoleSel();
     if (WIND.on) WIRES.forEach(applySwing); document.getElementById('wOut').innerHTML = windReport();
@@ -1829,9 +2012,13 @@ table.ph th { color: var(--muted); font-weight: 600; }
     document.getElementById('secArr').style.display = P.mode === 5 ? '' : 'none'; document.getElementById('secTac').style.display = P.mode === 7 ? '' : 'none';
     for (const id of ['vdeS', 'vdeN']) document.getElementById(id).hidden = P.mode !== 4 && P.mode !== 5;
     status();
-    if (routeG.children.length) { routeG.clear(); if (routeG.visible) buildRoute(); }
+    if (routeG.children.length) { clearRoute(); if (routeG.visible) buildRoute(); }
+    const after = geoms(); before.forEach(g => { if (!after.has(g)) g.dispose(); });   // รูปทรงชุดเก่าคืนการ์ดจอ ไม่ให้ยิ่งปรับค่ายิ่งหน่วง
     if (!document.getElementById('boqv').hidden) renderBoq();
     document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mode === P.mode)));
+    document.getElementById('stepNo').textContent = `ขั้นที่ ${P.mode + 1} จาก 8`; document.getElementById('stepName').textContent = document.getElementById('m' + P.mode).lastChild.textContent;
+    document.getElementById('stepPrev').disabled = P.mode === 0; document.getElementById('stepNext').disabled = P.mode === 7;
+    const vd = document.getElementById('verdict'), bad = !!document.querySelector('#status .st-bad'); vd.hidden = P.mode === 0; vd.className = bad ? 'bad' : ''; vd.textContent = bad ? 'มีจุดที่ไม่ผ่าน ดูผล' : 'มีข้อที่ต้องตรวจ ดูผล';
   }
 
   // ---------- controls ----------
@@ -1846,13 +2033,13 @@ table.ph th { color: var(--muted); font-weight: 600; }
     document.getElementById(id).addEventListener('input', rebuild);
 
   const views = {
-    v3d: [[150, 85, 175], [0, -2, 0]],
+    v3d: [[-150, 21, 46], [-28, 3, -4]],
     vtop: [[-1, 430, 0.01], [0, 0, 0]],                  // tiny −x offset keeps north (+x) at the top of the screen
     vroad: [[-175, 7, -2], [0, 4, -2]],
-    vside: [[0, 3, 150], [0, -1, 0]],
+    vside: [[-20, 26, 105], [0, 0, 0]],
     v22: [[-190, 24, 48], [0, 4, 8]],
-    vunder: [[-36, -4, 32], [-50, -4.5, 0]],
-    vroute: [[-5200, 6800, 6200], [8200, 0, 0]],
+    vunder: [[-24, -4.2, 15], [-52, -3, -3]],
+    vroute: [[-1500, 620, 900], [1500, 0, -100]],
     get vdeS() { const [x, z] = HF[0], y = gy(x, z) + num('hLow'); return [[x + 7, y + 1.2, z - 5], [x, y - 0.3, z]]; },   // lower-circuit dead-end, seen from the bridge side
     get vdeN() { const [x, z] = HF[1], y = gy(x, z) + num('hLow'); return [[x - 7, y + 1.2, z - 5], [x, y - 0.3, z]]; },
     vdet: [[P115[0][0] + 9, 19.5, P115[0][1] + 10], [P115[0][0], 16.5, P115[0][1] + 1.2]],
@@ -1865,8 +2052,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
     if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { camera.position.set(...p); controls.target.set(...t); controls.update(); return; }
     tween = { from: camera.position.clone(), to: V(...p), tf: controls.target.clone(), tt: V(...t), k: 0 };
   }
-  for (const id of Object.keys(views)) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { if (id === 'vroute') setRoute(true); go(id); }); }
-  document.getElementById('vsat').addEventListener('click', () => { const c = document.getElementById('satOn'); if (!c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } go('vtop'); });
+  for (const id of Object.keys(views)) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { if (DRIVE.on) setDrive(false); viewRoute(id === 'vroute'); go(id); }); }
+  document.getElementById('vsat').addEventListener('click', () => { const c = document.getElementById('satOn'); if (!c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } if (DRIVE.on) setDrive(false); viewRoute(false); go('vtop'); });
   // ---------- zoom to a pole head: picker in the view bar, or double-click a pole ----------
   const poleSel = document.getElementById('poleSel');
   function fillPoleSel() {
@@ -1986,8 +2173,8 @@ table.ph th { color: var(--muted); font-weight: 600; }
     sum();
     document.getElementById('boqNote').textContent = 'ข้อจำกัด: ความยาวสายเป็นความยาวตามช่วงในโมเดล ยังไม่รวมระยะหย่อนและเผื่อต่อสาย โครงสร้าง 115 kV แทนด้วยแบบ 5264A (ทางตรง) ไว้ก่อน ต้องเปลี่ยนตามที่ กฟข. ออกแบบ จำนวนเฟสที่ย้ายนับจากค่าสมมติตำแหน่งสาย ต้องยืนยันจากการสำรวจ';
   }
-  document.getElementById('boqOpen').onclick = () => { document.getElementById('boqv').hidden = false; renderBoq(); };
-  document.getElementById('boqClose').onclick = () => { document.getElementById('boqv').hidden = true; };
+  document.getElementById('boqOpen').onclick = () => { setSide(false); document.getElementById('boqv').hidden = false; renderBoq(); document.getElementById('boqClose').focus(); };
+  document.getElementById('boqClose').onclick = () => { document.getElementById('boqv').hidden = true; sideOn.focus(); };
   document.querySelectorAll('#boqv [data-bm]').forEach(b => b.addEventListener('click', () => { P.mode = +b.dataset.bm; rebuild(); }));
   document.getElementById('boqCopy').onclick = async () => {
     const rows = [...document.querySelectorAll('#boqT tr')].map(tr => [...tr.children].map(td => { const i = td.querySelector('input'); return (i ? i.value : td.textContent).trim(); }).join('\t'));
@@ -1999,18 +2186,31 @@ table.ph th { color: var(--muted); font-weight: 600; }
   // URL hash picks a starting step/view (used for printable stills): #s0-v3d etc.; #boq opens the BOQ
   const h = (location.hash || '').match(/^#s([0-7])-(v3d|vtop|vroad|vside|v22|vunder|vdet|vdeS|vdeN|vrig)$/);
   if (h) P.mode = +h[1];
-  rebuild(); go(h ? h[2] : 'v3d', true);
+  await breathe(); rebuild(); go(h ? h[2] : 'v3d', true); await breathe();
   if ((location.hash || '') === '#boq') { P.mode = 2; rebuild(); document.getElementById('boqv').hidden = false; renderBoq(); }
 
   function resize() {
+    reshade(); setTimeout(reshade, 0);
     const r = canvas.parentElement.getBoundingClientRect();
     renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(r.height, 1); camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas.parentElement); resize();
   // hide / show the right-hand sheet; the canvas follows through the ResizeObserver above
-  document.getElementById('sideOn').addEventListener('click', e => { const hide = document.querySelector('.app').classList.toggle('noside');
-    e.currentTarget.setAttribute('aria-pressed', !hide); });
-  let SHOW_LBL = true;
+  const app = document.querySelector('.app'), sideOn = document.getElementById('sideOn'), statMore = document.getElementById('statMore');
+  const setSide = on => { app.classList.toggle('noside', !on); sideOn.setAttribute('aria-pressed', on); if (on) { document.querySelector('aside').scrollTop = 0; document.getElementById('sideOff').focus({ preventScroll: true }); } };
+  sideOn.addEventListener('click', () => setSide(app.classList.contains('noside')));
+  document.getElementById('sideOff').addEventListener('click', () => { setSide(false); sideOn.focus(); });
+  const openStat = f => { const on = document.getElementById('status').classList.toggle('open', f); statMore.setAttribute('aria-expanded', on); statMore.textContent = on ? 'ย่อผลตรวจ' : 'ดูผลตรวจทั้งหมด'; };
+  statMore.addEventListener('click', () => openStat()); document.getElementById('verdict').addEventListener('click', () => { setSide(true); openStat(true); });
+  // popovers: one open at a time; a choice (not a show/hide switch), a click outside or Esc closes it
+  const pops = [...document.querySelectorAll('[data-pop]')];
+  const setPop = id => pops.forEach(b => { const on = b.dataset.pop === id; document.getElementById(b.dataset.pop).hidden = !on; b.setAttribute('aria-expanded', on); });
+  for (const b of pops) b.addEventListener('click', () => setPop(b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.pop));
+  addEventListener('pointerdown', e => { if (!e.target.closest('.pop, [data-pop]')) setPop(''); });
+  for (const e of document.querySelectorAll('.pop')) { e.addEventListener('click', v => { const b = v.target.closest('button, a'); if (b && (e.id === 'modes' || !b.hasAttribute('aria-pressed'))) { setPop(''); pops.find(p => p.dataset.pop === e.id).focus(); } }); e.addEventListener('change', () => setPop('')); }
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = pops.find(p => p.getAttribute('aria-expanded') === 'true'); if (b) { setPop(''); b.focus(); } else if (!app.classList.contains('noside')) { setSide(false); sideOn.focus(); } else if (!document.getElementById('boqv').hidden) document.getElementById('boqClose').click(); else return; e.stopImmediatePropagation(); });
+  for (const [id, d] of [['stepPrev', -1], ['stepNext', 1]]) document.getElementById(id).addEventListener('click', () => { P.mode += d; rebuild(); });
+  let SHOW_LBL = false;
   const wRun = document.getElementById('wRun');
   wRun.addEventListener('click', () => { WIND.on = !WIND.on; streakG.visible = WIND.on; wRun.textContent = WIND.on ? '■ หยุดจำลอง' : '▶ เริ่มจำลองแรงลม';
     if (!WIND.on) { WIRES.forEach(e => { e.th = 0; e.om = 0; applySwing(e); }); WIND.minGap = {}; }
@@ -2032,16 +2232,16 @@ table.ph th { color: var(--muted); font-weight: 600; }
     const sOfSta = k => { let best = 0, bd = 1e18; for (let s = 0; s <= cum[cum.length - 1]; s += 10) { const d = Math.abs(sta(s) - k); if (d < bd) { bd = d; best = s; } } return best; };
     return { len: cum[cum.length - 1], sta, at, sOfSta }; })();
   const driveBtn = document.getElementById('driveOn'); driveBtn.hidden = !DRV;
-  const hud = document.createElement('div'); hud.className = 'drivehud'; hud.hidden = true;
-  hud.innerHTML = `<button id="dRun">⏸ หยุด</button><button id="dSlow">− ช้าลง</button><b id="dSpd"></b><button id="dFast">+ เร็วขึ้น</button>
-    <b id="dKm"></b><button id="dRev">กลับรถ</button><button id="dLane">เปลี่ยนเลน</button><select id="dGo" aria-label="ไปที่ กม."></select><button id="dLook">มองตรง</button><button id="dExit">ออก</button>
-    <small>ลากเมาส์เพื่อมองรอบ · ↑ ↓ ความเร็ว · Space หยุด/วิ่ง · R กลับรถ · Esc ออก · ระดับถนนนอกหน้างาน = ค่าสมมติ</small>`;
+  const hud = document.createElement('div'); hud.className = 'views drivehud'; hud.hidden = true;
+  hud.innerHTML = `<button id="dRun" title="Space">หยุด</button><button id="dSlow" aria-label="ช้าลง" title="↓">−</button><b id="dSpd"></b><button id="dFast" aria-label="เร็วขึ้น" title="↑">+</button>
+    <b id="dKm" title="ระดับถนนนอกหน้างาน = ค่าสมมติ"></b><button id="dRev" title="R">กลับรถ</button><button id="dLane">เปลี่ยนเลน</button><button id="dLook" title="ลากภาพเพื่อมองรอบ">มองตรง</button><select id="dGo" aria-label="ไปที่ กม."></select><button id="dExit" title="Esc">ออก</button>`;
   canvas.parentElement.appendChild(hud);
   const fmtKm = k => { k = Math.round(k); return `กม.${Math.floor(k / 1000)}+${String(k % 1000).padStart(3, '0')}`; };
   function driveHud() { hud.querySelector('#dSpd').textContent = `${Math.round(DRIVE.v * 3.6)} กม./ชม.`; hud.querySelector('#dKm').textContent = fmtKm(DRV.sta(DRIVE.s));
-    hud.querySelector('#dRun').textContent = DRIVE.run ? '⏸ หยุด' : '▶ วิ่ง'; }
-  function setDrive(on) { if (!DRV) return; DRIVE.on = on; hud.hidden = !on; driveBtn.setAttribute('aria-pressed', on); controls.enabled = !on; tween = null;
-    if (on) { if (!routeG.visible) setRoute(true);
+    hud.querySelector('#dRun').textContent = DRIVE.run ? 'หยุด' : 'วิ่งต่อ'; }
+  function setDrive(on) { if (!DRV) return; DRIVE.on = on; hud.hidden = !on; document.querySelector('.views').hidden = on; driveBtn.setAttribute('aria-pressed', on); controls.enabled = !on; tween = null; hud.querySelector('#dRun').blur(); (on ? hud.querySelector('#dRun') : driveBtn).focus();
+    document.getElementById('stamp').textContent = on ? 'แบบร่าง ระดับถนนนอกหน้างานเป็นค่าสมมติ ซ่อนของที่ต้องรื้อหรือตัดไว้' : 'แบบร่าง มีค่าสมมติ ยังไม่ใช่แบบก่อสร้าง';
+    if (on) { viewRoute(true);
       // start at the station nearest to where the camera is looking
       let bs = 0, bd = 1e18; for (let s = 0; s <= DRV.len; s += 10) { const p = DRV.at(s), d = (p.x - controls.target.x) ** 2 + (p.z - controls.target.z) ** 2; if (d < bd) { bd = d; bs = s; } }
       DRIVE.s = bs; DRIVE.yaw = DRIVE.pitch = 0; DRIVE.y = null;
@@ -2080,15 +2280,44 @@ table.ph th { color: var(--muted); font-weight: 600; }
     if (e.key === 'ArrowUp') DRIVE.v = Math.min(150 / 3.6, DRIVE.v + 10 / 3.6); else if (e.key === 'ArrowDown') DRIVE.v = Math.max(5 / 3.6, DRIVE.v - 10 / 3.6);
     else if (e.key === ' ') DRIVE.run = !DRIVE.run; else if (e.key === 'r' || e.key === 'R') DRIVE.dir *= -1; else if (e.key === 'Escape') setDrive(false); else return;
     e.preventDefault(); driveHud(); });
+  // ความคมระหว่างหมุน (fast) จำไว้ใช้รอบถัดไป ไม่ต้องกระตุกเรียนรู้ใหม่ทุกครั้งที่จับหมุน; tick = เวลาเฉลี่ยต่อภาพ (มิลลิวินาที); acc = จำนวนภาพที่ซ้อนแล้ว
+  const ACC = 16, halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; };
+  let drawn = false, px = PX, fast = PX * .85, top = PX, grow = 0, tick = 16, acc = 0, lastMove = -1e9; const seen = new THREE.Matrix4();
+  const setPx = v => { if (Math.abs(v - px) > .001) { px = v; renderer.setPixelRatio(px); } };
+  for (const t of ['click', 'input', 'change', 'keyup']) addEventListener(t, e => { if (e.target !== canvas && !(DRIVE.on && t === 'keyup')) reshade(); });   // ปล่อยเมาส์หลังหมุนไม่ต้องคำนวณเงาใหม่
+  canvas.addEventListener('dblclick', reshade); setTimeout(reshade, 0);
+  let shadeAt = 0, jit = 0;
   (function loop() {
-    if (tween) { tween.k = Math.min(1, tween.k + 0.045); const e = 1 - Math.pow(1 - tween.k, 3);
+    if (drawn && !document.getElementById('show').hidden) return requestAnimationFrame(loop);   // หน้าเปิดบังอยู่: วาดล่วงหน้าครั้งเดียวให้การ์ดจอพร้อม
+    if (tween) { tween.k = Math.min(1, tween.k + Math.min(0.3, (performance.now() - _last) / 900)); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.from, tween.to, e); controls.target.lerpVectors(tween.tf, tween.tt, e); if (tween.k >= 1) tween = null; }
-    { const now = performance.now(), dt = Math.min(0.05, (now - _last) / 1000); _last = now; if (WIND.on) windStep(dt); if (DRIVE.on) driveStep(dt); }
-    if (DRIVE.on) camera.lookAt(controls.target); else controls.update();
+    const now = performance.now(), gap = now - _last; { const dt = Math.min(0.05, gap / 1000); _last = now; if (WIND.on) windStep(dt); if (DRIVE.on) driveStep(dt); }
+    if (DRIVE.on) camera.lookAt(controls.target); else { controls.dampingFactor = 1 - Math.pow(.9, Math.min(gap, 100) / 16.7); controls.update(); }   // หน่วงตามเวลาจริง เครื่องช้าเร็วรู้สึกเท่ากัน
+    // กล้องขยับ: ภาพเดียว ลดความคมถ้าวาดไม่ทัน / ฉากเปลี่ยน: ภาพเดียวคมเต็ม / นิ่ง: ซ้อนครบ ACC ภาพแล้วหยุดวาด
+    camera.updateMatrixWorld(); const E = camera.matrixWorld.elements, D0 = 1e-4 * camera.position.distanceTo(controls.target);
+    if (E.some((v, i) => Math.abs(v - seen.elements[i]) > (i > 11 ? D0 : 1e-4))) {   // ขยับจนเห็นได้
+      if (now - lastMove > 250) { top = Math.min(PX, top * 1.12); fast = Math.min(top, fast * 1.12); tick = 16; grow = now; }
+      else if (gap < 1000) { tick += (Math.min(gap, 60) - tick) * .15; if (tick > 20 && fast > PX * .6) { fast = top = Math.max(PX * .6, fast * .88); tick = 16; grow = now; }
+        else if (now - grow > 1500 && tick < 18) { if (fast < top) fast = Math.min(top, fast * 1.08); else top = Math.min(PX, top * 1.04); grow = now; } }   // วาดทันสบาย: ค่อยๆ เพิ่มความคมคืน
+      lastMove = now; setPx(fast); seen.copy(camera.matrixWorld); }
+    const live = now - lastMove < 120 || now <= shadowUntil || dirty || !drawn;   // dirty: แท็บถูกพักจนเลยเวลา ก็ยังต้องวาดฉากใหม่หนึ่งครั้ง
+    if (now - lastMove >= 120) setPx(PX);
+    if (live) acc = 0; else if (WIND.on) acc = Math.min(acc, 4); else if (acc >= ACC) return requestAnimationFrame(loop);   // ลมพัด: เฉลี่ยต่อเนื่องราว 5 ภาพ สายจึงไม่เป็นรอยหยัก
+    if (!live && !acc && !DRIVE.on && !tween) { controls.enableDamping = false; controls.update(); controls.enableDamping = true; camera.updateMatrixWorld(); seen.copy(camera.matrixWorld); }   // จบแรงไหลที่เหลือก่อนซ้อนภาพ ไม่ให้คมแล้วเบลอซ้ำ
+    wirePx.value = live || WIND.on ? 1.1 * Math.tan(camera.fov * Math.PI / 360) / canvas.height : 0;
     scene.traverse(o => { if (o.isMesh) { const w = PRETTY ? pbr(o.material) : (FROM_PBR.get(o.material) || o.material); if (w !== o.material) o.material = w; }
+      if (o.userData.maxD) o.layers.set(o.geometry.boundingSphere.distanceToPoint(camera.position) < o.userData.maxD ? 0 : 1);
       if (o.userData.farOnly) o.visible = camera.position.distanceTo(controls.target) > o.userData.farOnly; if (o.isSprite) { const d = o.getWorldPosition(_v).distanceTo(camera.position); o.visible = SHOW_LBL && d > (o.userData.minD || 17); } });
-    renderer.render(scene, camera); requestAnimationFrame(loop);
+    bldgCutMat.visible = treeCutMat.visible = !DRIVE.on;   // ขับบนถนนใหม่: ของที่ต้องรื้อ/ตัดออกไปแล้ว
+    farG.visible = grassM.visible = PRETTY && !routeG.visible && !DRIVE.on;
+    if (dirty || now < shadowUntil || (WIND.on && now - shadeAt > 100)) { renderer.shadowMap.needsUpdate = true; shadeAt = now; }   // เงาสายที่แกว่ง: 10 ครั้งต่อวินาทีพอ
+    const j = WIND.on ? jit++ % 8 : acc; if (!live) camera.setViewOffset(canvas.width, canvas.height, halton(j + 1, 2), halton(j + 1, 3), canvas.width, canvas.height);
+    renderer.render(scene, camera); drawn = true; dirty = false;
+    if (!live) { camera.clearViewOffset(); if (!acc) { still.width = canvas.width; still.height = canvas.height; }
+      st2.globalAlpha = 1 / ++acc; st2.drawImage(canvas, 0, 0); }
+    still.style.visibility = live ? 'hidden' : 'visible';
+    requestAnimationFrame(loop);
   })();
-  window.__ready = true; window.__S = () => S; window.__cam = camera; window.__ctl = controls; window.__scene = scene;
+  window.__ready = true; window.__S = () => S; window.__cam = camera; window.__ctl = controls; window.__scene = scene; window.__ren = renderer;
 })();
 </script>

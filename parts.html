@@ -88,6 +88,7 @@ svg#lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-even
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="assets/unpack_glb.js"></script>
 <script src="assets/pea_parts.js"></script>
 <script>
 (async function () {
@@ -117,7 +118,7 @@ svg#lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-even
   };
   const stage = document.querySelector('.stage');
   try { await document.fonts.load('600 14px "Sarabun"'); } catch (e) {}
-  if (!window.THREE || !THREE.GLTFLoader || !window.PEA_PARTS_B64) {
+  if (!window.THREE || !THREE.GLTFLoader || !window.PEA_PARTS_PK) {
     stage.insertAdjacentHTML('beforeend', '<div class="err">โหลดไลบรารีหรือไฟล์ชุดอุปกรณ์ไม่ได้</div>'); return; }
 
   const canvas = document.getElementById('c');
@@ -162,7 +163,7 @@ svg#lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-even
   const condMat = new THREE.MeshStandardMaterial({ map: strandTex, bumpMap: strandTex, bumpScale: 0.002, metalness: 0.8, roughness: 0.42, envMapIntensity: 1 });
   let real = true;
 
-  const bin = Uint8Array.from(atob(window.PEA_PARTS_B64), c => c.charCodeAt(0)).buffer;
+  const bin = unpack(b64(window.PEA_PARTS_PK).buffer);
   const gl = await new Promise((ok, no) => new THREE.GLTFLoader().parse(bin, '', ok, no));
   const heads = {};
   for (const root of [...gl.scene.children]) {
